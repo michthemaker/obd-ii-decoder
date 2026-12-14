@@ -1,0 +1,4 @@
+/build/
+/silk.local.toml
+
+*.sh

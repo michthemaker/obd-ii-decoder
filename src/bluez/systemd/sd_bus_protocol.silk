@@ -1,0 +1,22 @@
+import lib.std.ffi
+
+pub extern "C" struct sd_bus {}
+
+pub extern "C" struct sd_bus_message {}
+
+pub extern "C" struct sd_bus_slot {}
+
+pub extern "C" struct sd_bus_error {
+  pub name: *const ffi.c_char,
+  pub message: *const ffi.c_char,
+  pub need_free: ffi.c_int,
+}
+
+pub type sd_bus_message_handler_t = extern "C" fn(
+  // m
+  *mut sd_bus_message,
+  // userdata
+  *mut ffi.c_void,
+  // reterr_error
+  *mut sd_bus_error
+) -> ffi.c_int

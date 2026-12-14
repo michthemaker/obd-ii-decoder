@@ -1,0 +1,5 @@
+import lib.std.println { println as _println }
+import lib.std.result
+import lib.bytemuck
+
+pub effect fn main() -> () ! result.UnwrapError | bytemuck.PodCastError {}

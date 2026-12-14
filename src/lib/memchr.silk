@@ -1,0 +1,48 @@
+import silk.core.option { Option }
+
+/// Search for the first occurrence of a byte in a slice.
+///
+/// This returns the index corresponding to the first occurrence of `needle` in
+/// `haystack`, or `None` if one is not found. If an index is returned, it is
+/// guaranteed to be less than `haystack.length`.
+///
+/// This routine will attempt to use highly optimized vector operations that can be
+/// an order of magnitude
+/// faster (or more).
+///
+/// # Example
+///
+/// This shows how to find the first position of a byte in a byte string.
+///
+/// ```
+/// import lib.memchr
+///	import lib.std.println { println }
+/// import silk.core.option { Option }
+///
+/// let haystack = b"the quick brown fox"
+/// println("{}", &.(&memchr(b"k"[0], haystack) == &Option<usize>.some(8)))
+pub fn memchr(needle: u8, haystack: &[u8]) -> Option<usize> {
+  let length = haystack.length
+  let wanted = Intrinsic.simdSplat<simd<u8, 16>>(needle)
+  let mut index: usize = 0
+
+  // 16 bytes at a time
+  while index + 16 <= length {
+    let chunk = Intrinsic.simdLoad<simd<u8, 16>>(haystack, index)
+    let hits = Intrinsic.simdLanesEqual<simd<u8, 16>>(chunk, wanted)
+    let first = Intrinsic.simdMaskFirstSet<mask<16>>(hits)
+    if first < 16 {
+      return Option<usize>.some(index + first)
+    }
+    index = index + 16
+  }
+
+  // the last 0 to 15 bytes
+  while index < length {
+    if haystack[index] == needle {
+      return Option<usize>.some(index)
+    }
+    index = index + 1
+  }
+  return Option<usize>.none()
+}

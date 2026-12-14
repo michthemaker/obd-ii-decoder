@@ -1,0 +1,111 @@
+import silk.core.effect { Effect }
+import silk.core.static_text { StaticText }
+import silk.io.logger_native { StdoutLogger, StderrLogger }
+import silk.mem.allocator { OutOfMemoryError }
+import silk.concurrency.sync { Arc }
+import silk.core.result { Result }
+import silk.io.logger { Logger, LogLevel }
+
+/// Sends one log message at `LogLevel.Info` to the `StdoutLogger`.
+///
+/// # When to use
+///
+/// Use `println` for an ordinary progress message.
+///
+/// # Details
+///
+/// `template` is a static format template.
+/// The `Logger` provider selects the output format and destination. The message is one complete
+/// log event.
+///
+/// # Errors
+///
+/// - `LogError` if the `Logger` provider fails. This function does not buffer or retry.
+pub fn println<Args>(static template: string<'static>, args: &Args) -> () {
+  // `\n` is one byte (10u8)
+  let static newline_byte: u8 = 10 // `\n`
+  static if StaticText.byteAt(template, StaticText.byteLength(template) - 1) != newline_byte {
+    let result = (run Effect.result(StdoutLogger.shared()))
+    match move result {
+      Result<Arc<StdoutLogger>, OutOfMemoryError>.Success { value: logger } => {
+        run Logger.log(LogLevel.Info, StaticText.concat(template, "\n"), args)
+          |> Effect.provideAmbient<Logger>(&logger)
+      }
+      Result<Arc<StdoutLogger>, OutOfMemoryError>.Failure { .. } => {}
+    }
+    return ()
+  }
+  let result = run Effect.result(StdoutLogger.shared())
+  match move result {
+    Result<Arc<StdoutLogger>, OutOfMemoryError>.Success { value: logger } => {
+      run Logger.log(LogLevel.Info, template, args) |> Effect.provideAmbient<Logger>(&logger)
+    }
+    Result<Arc<StdoutLogger>, OutOfMemoryError>.Failure { .. } => {}
+  }
+}
+
+/// Sends one log message at `LogLevel.Error` to the `StderrLogger`.
+///
+/// # Details
+///
+/// `template` is a static format template.
+/// The `Logger` provider selects the output format and destination. The message is one complete
+/// log event.
+///
+/// # Errors
+///
+/// - `LogError` if the `Logger` provider fails. This function does not buffer or retry.
+pub fn eprintln<Args>(static template: string<'static>, args: &Args) -> () {
+  let static newline_byte: u8 = 10 // `\n`
+  static if StaticText.byteAt(template, StaticText.byteLength(template) - 1) != newline_byte {
+    let result = (run Effect.result(StderrLogger.shared()))
+    match move result {
+      Result<Arc<StderrLogger>, OutOfMemoryError>.Success { value: logger } => {
+        run Logger.log(LogLevel.Error, StaticText.concat(template, "\n"), args)
+          |> Effect.provideAmbient<Logger>(&logger)
+      }
+      Result<Arc<StderrLogger>, OutOfMemoryError>.Failure { .. } => {}
+    }
+    return ()
+  }
+  let result = run Effect.result(StderrLogger.shared())
+  match move result {
+    Result<Arc<StderrLogger>, OutOfMemoryError>.Success { value: logger } => {
+      run Logger.log(LogLevel.Error, template, args) |> Effect.provideAmbient<Logger>(&logger)
+    }
+    Result<Arc<StderrLogger>, OutOfMemoryError>.Failure { .. } => {}
+  }
+}
+
+/// Sends one log message at `LogLevel.Warning` to the `StderrLogger`.
+///
+/// # Details
+///
+/// `template` is a static format template.
+/// The `Logger` provider selects the output format and destination. The message is one complete
+/// log event.
+///
+/// # Errors
+///
+/// - `LogError` if the `Logger` provider fails. This function does not buffer or retry.
+pub fn wprintln<Args>(static template: string<'static>, args: &Args) -> () {
+  let static newline_byte: u8 = 10 // `\n`
+  static if StaticText.byteAt(template, StaticText.byteLength(template) - 1) != newline_byte {
+    let result = (run Effect.result(StderrLogger.shared()))
+    match move result {
+      Result<Arc<StderrLogger>, OutOfMemoryError>.Success { value: logger } => {
+        run Logger.log(LogLevel.Warning, StaticText.concat(template, "\n"), args)
+          |> Effect.provideAmbient<Logger>(&logger)
+      }
+      Result<Arc<StderrLogger>, OutOfMemoryError>.Failure { .. } => {}
+    }
+    return ()
+  }
+  let result = run Effect.result(StderrLogger.shared())
+  match move result {
+    Result<Arc<StderrLogger>, OutOfMemoryError>.Success { value: logger } => {
+      run Logger.log(LogLevel.Warning, template, args) |> Effect.provideAmbient<Logger>(&logger)
+    }
+    Result<Arc<StderrLogger>, OutOfMemoryError>.Failure { .. } => {}
+  }
+}

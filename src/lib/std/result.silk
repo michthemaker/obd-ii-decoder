@@ -1,0 +1,37 @@
+import silk.core.result { Result }
+import silk.text.format { Debug, Formatter, Format }
+import silk.io.writer { WriterError, Writer }
+import lib.std.format { format }
+import silk.core.effect { Effect }
+import silk.text.string { String }
+
+pub struct UnwrapError {
+  message: string<'static>,
+  error: String,
+}
+
+impl Debug for UnwrapError {
+  effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
+    ! WriterError
+    ? &mut Writer {
+    let error = self.error.view()
+    return run Format.format(
+      "UnwrapError(\n  message: {:?}\n  error: {}\n)",
+      &.(self.message, move error),
+    )
+  }
+}
+
+pub effect fn unwrap<A, F: Debug>(self: Result<A, F>) -> A
+  ! UnwrapError {
+  match move self {
+    Result<A, F>.Success { value } => {
+      return move value
+    }
+    Result<A, F>.Failure { error } => {
+      let result = run Effect.result(format("{:?}", &.(move error)))
+      let formatted_error = result.unwrapOr(String.make())
+      fail UnwrapError { message: "called unwrap on a Failure", error: move formatted_error }
+    }
+  }
+}

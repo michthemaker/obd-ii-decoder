@@ -1,0 +1,48 @@
+import lib.ffi { c_void }
+
+pub const AF_BLUETOOTH: i32 = 31
+
+pub const BTPROTO_RFCOMM: i32 = 3
+
+pub const SOCK_STREAM: i32 = 1
+
+/// Create a new socket of type TYPE in domain DOMAIN, using
+/// protocol PROTOCOL.  If PROTOCOL is zero, one is chosen automatically.
+/// Returns a file descriptor for the new socket, or -1 for errors.
+pub unsafe extern "C" fn socket(domain: i32, __type: i32, protocol: i32) -> i32
+
+pub type socklen_t = u32
+
+pub extern "C" struct sockaddr {}
+
+pub type sa_family_t = u16
+
+pub extern "C" struct sockaddr_rc {
+  pub rc_family: sa_family_t,
+  pub rc_bdaddr: bdaddr_t,
+  pub rc_channel: u8
+}
+
+/// Open a connection on socket FD to peer at ADDR (which LEN bytes long).
+/// For connectionless socket types, just set the default address to send to
+/// and the only address from which to accept transmissions.
+/// Return 0 on success, -1 for errors.
+/// This function is a cancellation point and therefore not marked with __THROW.
+pub unsafe extern "C" fn connect(fd: i32, addr: *const sockaddr, len: socklen_t) -> i32
+
+pub extern "C" struct bdaddr_t {
+  pub b: [u8; 6]
+}
+
+pub const BDADDR_ANY: bdaddr_t = bdaddr_t { b: [0, 0, 0, 0, 0, 0] }
+
+pub unsafe extern "C" fn str2ba(text: ?[*]const u8, addr: *mut bdaddr_t) -> i32
+
+/// Parse a bluetooth device address into a string,
+/// # Details
+///
+/// `text` should be a pointer to exactly a `[u8; 18]`.
+/// You can then create a String from it using `String.fromUtf8Unchecked`
+pub unsafe extern "C" fn ba2str(addr: ?*const bdaddr_t, text: [*]mut u8) -> i32
+
+pub unsafe extern "C" fn bt_free(ptr: *mut c_void) -> c_void

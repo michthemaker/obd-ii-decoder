@@ -1,0 +1,59 @@
+import silk.mem.pointer { Pointer }
+import lib.std.ffi
+
+/// Returns a truly null pointer requalified to be non-null.
+/// Mainly used for C interop.
+///
+/// # Details
+///
+/// It is the same as:
+/// ```silk
+/// import silk.mem.pointer { Pointer }
+///
+/// let mut ptr: ?*mut u8 = Pointer.null<u8>()
+///
+/// let requaled: *mut u8 = Intrinsic
+/// 	.pointerRequalify<?*mut u8, *mut u8>(ptr)
+///
+/// ```
+pub unsafe fn requalifiedNull<T>() -> *mut T {
+  unsafe {
+    return move Intrinsic.pointerRequalify<?*mut T, *mut T>(Pointer.null<T>())
+  }
+}
+
+pub unsafe fn voidMut() -> *mut ffi.c_void {
+  return unsafe Intrinsic.pointerRequalify<?*mut ffi.c_void, *mut ffi.c_void>(
+    Pointer.null<ffi.c_void>(),
+  )
+}
+
+pub unsafe fn void() -> *const ffi.c_void {
+  return unsafe Intrinsic.pointerRequalify<?*mut ffi.c_void, *const ffi.c_void>(
+    Pointer.null<ffi.c_void>(),
+  )
+}
+
+pub unsafe fn castToVoidMut<T>(t: &mut T) -> *mut ffi.c_void {
+  return unsafe Intrinsic.pointerReinterpret<*mut T, *mut ffi.c_void>(Pointer.fromMutRef(&mut t))
+}
+
+pub unsafe fn castToVoid<T>(t: &T) -> *const ffi.c_void {
+  return unsafe Intrinsic.pointerReinterpret<*const T, *const ffi.c_void>(Pointer.fromRef(t))
+}
+
+pub unsafe fn castSliceToVoidMut<T>(t: &mut [T]) -> *mut ffi.c_void {
+  unsafe {
+    return Intrinsic.pointerReinterpret<*mut T, *mut ffi.c_void>(
+      Intrinsic.pointerRequalify<?[*]mut T, *mut T>(Pointer.fromMutSlice(&mut t)),
+    )
+  }
+}
+
+pub unsafe fn castSliceToVoid<T>(t: &[T]) -> *const ffi.c_void {
+  unsafe {
+    return Intrinsic.pointerReinterpret<*const T, *const ffi.c_void>(
+      Intrinsic.pointerRequalify<?[*]const T, *const T>(Pointer.fromSlice(t)),
+    )
+  }
+}

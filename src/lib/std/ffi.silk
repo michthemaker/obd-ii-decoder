@@ -1,0 +1,69 @@
+import silk.core.target { Target, OperatingSystem, Arch }
+import silk.core.target
+pub import lib.std.c_str { ByteList, CString, CStr, NulError }
+
+// Fixed-width C types
+pub type c_schar = i8
+
+pub type c_uchar = u8
+
+pub type c_short = i16
+
+pub type c_ushort = u16
+
+pub type c_int = i32
+
+pub type c_uint = u32
+
+static if (target.pointerBits == 32)
+  || target.pointerBits == 64 && Target.operatingSystem() == OperatingSystem.Windows {
+  /// 32-bit signed on all 32-bit targets and 64-bit Windows
+  pub type c_long = i32
+
+  /// 32-bit unsigned on all 32-bit targets and 64-bit Windows
+  pub type c_ulong = u32
+} else {
+  /// 64-bit signed on (64-bit Linux, macOS)
+  pub type c_long = i64
+
+  /// 64-bit unsigned on (64-bit Linux, macOS)
+  pub type c_ulong = u64
+}
+
+pub type c_longlong = i64
+
+pub type c_ulonglong = u64
+
+pub type c_float = f32
+
+pub type c_double = f64
+
+// Pointer-sized C types
+pub type c_ssize_t = isize
+
+pub type c_ptrdiff_t = isize
+
+pub type c_size_t = usize
+
+/// C's _Bool. Silk's `bool` is rejected at the C boundary (SEM0187),
+/// so declare C bool parameters and results with this instead.
+pub type c_bool = u8
+
+static if (Target.arch() == Arch.Aarch64) && Target.operatingSystem() != OperatingSystem.Windows
+  && Target.operatingSystem() != OperatingSystem.Darwin {
+  /// char is unsigned (u8) on ARM/AArch64 Linux, Android, and WebAssembly;
+  pub type c_char = u8
+} else static if Target.arch() == Arch.Wasm32 || Target.arch() == Arch.Wasm64 {
+  /// char is unsigned (u8) on ARM/AArch64 Linux, Android, and WebAssembly;
+  pub type c_char = u8
+} else {
+  /// char is signed (i8) on x86/x86_64 and ARM/AArch64 Windows/macOS/iOS
+  pub type c_char = i8
+}
+
+pub type c_void = ()
+
+/// Generic struct to construct pointers cast to `*mut c_void` for C callbacks
+pub struct State<T> {
+  pub data: T
+}

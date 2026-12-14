@@ -1,0 +1,155 @@
+import silk.collections.list { List }
+import silk.mem.allocator { Allocator }
+import silk.core.effect { Effect }
+import silk.text.string { String }
+import silk.collections.bytes { Bytes }
+
+pub interface Clone {
+  fn clone(self: &Self) -> Self
+}
+
+pub fn clone<T: Clone>(t: &T) -> T {
+  return t.clone()
+}
+
+impl Clone for i8 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for i16 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for i32 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for i64 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for isize {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for u8 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for u16 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for u32 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for u64 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for usize {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for f32 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for f64 {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for bool {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl Clone for char {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+// Shared borrows: cloning a reference copies the reference
+
+impl<'text> Clone for string<'text> {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+impl<'a, T: Clone> Clone for &'a [T] {
+  fn clone(self: &Self) -> Self {
+    return self.*
+  }
+}
+
+// NOTE: no impl for &'a mut [T]. Rust doesn't have one either:
+// a clone would create two live mutable borrows.
+
+// Owned types: allocate and copy
+
+impl<T: Clone> Clone for List<T> {
+  fn clone(self: &Self) -> Self {
+    let items = self.asSlice() // assumed API
+    let mut allocator = Allocator.systemAllocatorProvider()
+    let mut list = (run Effect.result(List<T>.makeWithCapacity(items.length))
+      |> Effect.provideMut(&mut allocator)).unwrapOr(List<T>.make())
+    let mut i: usize = 0
+    while i < items.length {
+      drop run (Effect.result(list.append(clone(&items[i])))) // assumed API
+        |> Effect.provideMut(&mut allocator)
+      i = i + 1
+    }
+    return move list
+  }
+}
+
+impl Clone for String {
+  fn clone(self: &Self) -> Self {
+    let bytes = self.ownedUtf8Bytes()
+    let mut allocator = Allocator.systemAllocatorProvider()
+    let recipe = Effect.result(
+      String.copy(unsafe String.fromUtf8Unchecked(bytes)) |> Effect.provideMut(&mut allocator),
+    )
+    return (run recipe).unwrapOr(String.make())
+  }
+}
+
+impl Clone for Bytes {
+  fn clone(self: &Self) -> Self {
+    let mut allocator = Allocator.systemAllocatorProvider()
+    let recipe = Effect.result(
+      Bytes.makeWithCapacity(self.length()) |> Effect.provideMut(&mut allocator),
+    )
+    let mut bytes = (run recipe).unwrapOr(Bytes.make())
+    drop Bytes.appendSliceWithinCapacity(&mut bytes, self.asSlice())
+    return move bytes
+  }
+}
