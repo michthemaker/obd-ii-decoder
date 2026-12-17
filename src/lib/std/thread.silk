@@ -1,0 +1,12 @@
+import lib.std.time { Duration }
+import silk.system.monotonic_clock_native { OsMonotonicClock }
+import silk.core.effect { Effect }
+
+/// Sleeps the current thread for `dur` nanoseconds
+///
+/// # Details
+/// sleeps on the `OsMonotonicClock`
+pub fn sleep(dur: Duration) -> () {
+  let mut monotonic_clock = OsMonotonicClock.make()
+  run Effect.sleep(dur.asNanos()) |> Effect.provideMut(&mut monotonic_clock)
+}
