@@ -203,8 +203,26 @@ impl CString {
     return move cstr
   }
 
+  pub fn asBytesWithNul<'a>(self: &'a Self) -> &'a [u8] {
+    unsafe {
+      return self.inner.asSlice()
+    }
+  }
+
   pub fn asBytes<'a>(self: &'a Self) -> &'a [u8] {
-    return self.inner.asSlice()
+    let bytes = self.asBytesWithNul()
+    let nul_removed_bytes = Slice.view(&bytes, 0, bytes.length - 1)
+    return move nul_removed_bytes
+  }
+
+  /// Writes all the bytes into `s`
+  pub fn writeInto(self: &Self, s: &mut [u8]) -> () {
+    let bytes = self.inner.asSlice()
+    let mut i: usize = 0
+    while i < bytes.length && i < s.length {
+      s[i] = bytes[i]
+      i = i + 1
+    }
   }
 
   pub fn default() -> CString {
@@ -404,6 +422,18 @@ impl<'a> CStr<'a> {
     return move nul_removed_bytes
   }
 
+  pub fn asCharsWithNul(self: &'a Self) -> &'a [ffi.c_char] {
+    unsafe {
+      return self.inner
+    }
+  }
+
+  pub fn asChars(self: &'a Self) -> &'a [ffi.c_char] {
+    let bytes = self.asCharsWithNul()
+    let nul_removed_bytes = Slice.view(&bytes, 0, bytes.length - 1)
+    return move nul_removed_bytes
+  }
+
   pub effect fn toCString(self: Self) -> CString
     ! PodCastError | NulError {
     unsafe {
@@ -426,6 +456,16 @@ impl<'a> CStr<'a> {
       ptr,
     )
     return move assumed_ptr
+  }
+
+  /// Writes all the c_chars into `s`
+  pub fn writeInto(self: &Self, s: &mut [ffi.c_char]) -> () {
+    let bytes = self.inner
+    let mut i: usize = 0
+    while i < bytes.length && i < s.length {
+      s[i] = bytes[i]
+      i = i + 1
+    }
   }
 }
 

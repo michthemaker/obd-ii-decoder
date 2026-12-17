@@ -1,0 +1,24 @@
+import lib.std.ffi
+
+/// Read NBYTES into BUF from FD.  Return the number read, -1 for errors or 0 for EOF.
+/// # Details
+/// This function is a cancellation point.
+@foreign(noCapture: .("__buf"))
+pub unsafe extern "C" fn read(
+  __fd: ffi.c_int,
+  __buf: *mut ffi.c_void,
+  __nbytes: ffi.c_size_t,
+) -> ffi.c_ssize_t
+
+/// Write N bytes of BUF to FD.  Return the number written, or -1.
+/// This function is a cancellation point.
+@foreign(noCapture: .("__buf"))
+pub unsafe extern "C" fn write(
+  __fd: ffi.c_int,
+  __buf: *const ffi.c_void,
+  __nbytes: ffi.c_size_t,
+) -> ffi.c_ssize_t
+
+/// Close the file descriptor FD.
+/// This function is a cancellation point.
+pub unsafe extern "C" fn close(__fd: ffi.c_int) -> ffi.c_int

@@ -1,0 +1,10 @@
+import lib.std.ffi
+
+/// from <linux/sockios.h>
+pub const SIOCGIFINDEX: ffi.c_int = 0x8933
+
+/// Perform the I/O control operation specified by REQUEST on FD.
+/// # Details
+/// One argument may follow; its presence and type depend on REQUEST.
+/// Return value depends on REQUEST.  Usually -1 indicates error.
+pub unsafe extern "C" fn ioctl(__fd: ffi.c_int, __request: ffi.c_ulong, ...) -> ffi.c_int

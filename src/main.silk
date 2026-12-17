@@ -1,5 +1,86 @@
 import lib.std.println { println as _println }
+import lib.std.ffi
+import include.sys.socket { socket, bind }
+import include.bits.socket { AF_CAN, PF_CAN, __socket_type, sockaddr }
+import include.linux.can { CAN_RAW, sockaddr_can, can_frame }
+import lib.std.error { Error }
+import include.sys.ioctl { ioctl, SIOCGIFINDEX }
+import silk.num.i32
+import silk.num.u64
+import silk.num.usize
+import include.net.if { ifreq, ifr_ifrn, IFNAMSIZ }
 import lib.std.result
+import lib.std.pointer
 import lib.bytemuck
+import lib.std.c_str { CString }
+import silk.mem.pointer { Pointer }
+import include.unistd { read, close, write }
+import lib.std.default { Default }
+import silk.core.effect { Effect }
+import silk.system.monotonic_clock_native { OsMonotonicClock }
 
-pub effect fn main() -> () ! result.UnwrapError | bytemuck.PodCastError {}
+// run this before running the code
+// sudo modprobe vcan
+// sudo ip link add dev vcan0 type vcan
+// sudo ip link set up vcan0
+// ip link show vcan0
+//
+// do this after reboot
+
+pub effect fn main() -> ()
+  ! Error | result.UnwrapError {
+  let mut monotonic_clock = OsMonotonicClock.make()
+  run Effect.sleep(10000) |> Effect.provideMut(&mut monotonic_clock)
+  unsafe {
+    let mut fd: ffi.c_int = 0
+    fd = socket(PF_CAN, __socket_type.value(__socket_type.SOCK_RAW), CAN_RAW)
+    if (fd < 0) {
+      fail Error.new("Can't create socket")
+    }
+
+    let name = run result.unwrap(CString.new("vcan0"))
+    let c_str = name.asCStr()
+
+    let mut req = ifreq { ifr_ifrn: ifr_ifrn { ifrn_name: [0; IFNAMSIZ] }, ifr_ifru: [0; 3] }
+    c_str.writeInto(&mut req.ifr_ifrn.ifrn_name)
+
+    let mut res: ffi.c_int = 0
+    res = ioctl(fd, i32.toU64(SIOCGIFINDEX), Pointer.fromMutRef(&mut req))
+    if (res < 0) {
+      fail Error.new("Can't perform io control")
+    }
+
+    let if_index = u64.toI32(req.ifr_ifru[0] & 0xFFFFFFFF)
+    let addr_can = sockaddr_can {
+      can_family: i32.toU16(AF_CAN),
+      can_ifindex: if_index,
+      can_addr: [0, 0],
+    }
+
+    res = bind(
+      fd,
+      pointer.cast<sockaddr>(Pointer.fromRef(&addr_can)),
+      usize.toU32(bytemuck.sizeOf<sockaddr_can>()),
+    )
+    if (res < 0) {
+      fail Error.new("Can't bind using fd")
+    }
+
+    let mut unistd_res: ffi.c_ssize_t = 0
+    let mut canframe = Default.default<can_frame>()
+    unistd_res = read(fd, pointer.castToVoidMut(&mut canframe), bytemuck.sizeOf<can_frame>())
+    _println("can_id: {:#x} len: {} data: {:?}", &.(canframe.can_id, canframe.len, canframe.data))
+
+    let canframe_2 = can_frame {
+      can_id: 0x7DF,
+      len: 8,
+      __pad: 0,
+      __res0: 0,
+      len8_dlc: 0,
+      data: [2, 1, 0x0C, 0, 0, 0, 0, 0],
+    }
+    unistd_res = write(fd, pointer.castToVoid(&canframe_2), bytemuck.sizeOf<can_frame>())
+
+    drop close(fd)
+  }
+}

@@ -1,3 +1,4 @@
-import silk.build.plan { Library, Plan }
+import silk.build.plan { Plan }
 
-pub const PLAN: Plan = Plan.empty() |> Plan.linkLibrary("linux", Library.dynamicSearch())
+pub const PLAN: Plan = Plan.empty()
+// |> Plan.linkLibrary("linux", Library.dynamicSearch())

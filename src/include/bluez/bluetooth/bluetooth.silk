@@ -1,4 +1,4 @@
-import lib.ffi { c_void }
+import lib.std.ffi { c_void }
 
 pub const AF_BLUETOOTH: i32 = 31
 

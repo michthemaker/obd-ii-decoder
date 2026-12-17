@@ -1,0 +1,3 @@
+pub enum(i32) __socket_type {
+  SOCK_RAW = 3
+}

@@ -1,0 +1,20 @@
+import silk.text.format { Debug, Formatter, Format }
+import silk.io.writer { WriterError, Writer }
+
+pub struct Error {
+  message: string<'static>
+}
+
+impl Error {
+  pub fn new(message: string<'static>) -> Error {
+    return Error { message: move message }
+  }
+}
+
+impl Debug for Error {
+  effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
+    ! WriterError
+    ? &mut Writer {
+    run Format.format("Error({})", &.(self.message))
+  }
+}

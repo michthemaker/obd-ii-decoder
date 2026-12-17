@@ -34,6 +34,14 @@ pub unsafe fn void() -> *const ffi.c_void {
   )
 }
 
+pub unsafe fn cast<U, T>(p: *const T) -> *const U {
+  return unsafe Pointer.cast<T, U>(p)
+}
+
+pub unsafe fn castMut<U, T>(p: *mut T) -> *mut U {
+  return unsafe Pointer.castMut<T, U>(p)
+}
+
 pub unsafe fn castToVoidMut<T>(t: &mut T) -> *mut ffi.c_void {
   return unsafe Intrinsic.pointerReinterpret<*mut T, *mut ffi.c_void>(Pointer.fromMutRef(&mut t))
 }
