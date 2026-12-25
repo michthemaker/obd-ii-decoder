@@ -99,8 +99,8 @@ pub struct CString {
 }
 
 impl CString {
-  pub fn new<T: ByteList>(t: T) -> Result<CString, NulError> {
-    let mut list = ByteList.intoByteList(move t)
+  pub fn new<T: IntoByteList>(t: T) -> Result<CString, NulError> {
+    let mut list = IntoByteList.intoByteList(move t)
     return match memchr.memchr(0, list.asSlice()) {
       Option<usize>.Some { value } => Result<CString, NulError>.failResult(
         NulError { index: move value, original_bytes: move list },
@@ -590,25 +590,25 @@ impl Display for NulError {
   }
 }
 
-pub interface ByteList {
+pub interface IntoByteList {
   fn intoByteList(self: Self) -> List<u8>
 }
 
-impl<'text> ByteList for string<'text> {
+impl<'text> IntoByteList for string<'text> {
   fn intoByteList(value: Self) -> List<u8> {
     let str = String.utf8Bytes(value)
     return move createByteList(str)
   }
 }
 
-impl ByteList for String {
+impl IntoByteList for String {
   fn intoByteList(value: Self) -> List<u8> {
     let str = value.ownedUtf8Bytes()
     return move createByteList(str)
   }
 }
 
-impl<'a> ByteList for &'a [u8] {
+impl<'a> IntoByteList for &'a [u8] {
   fn intoByteList(value: &'a [u8]) -> List<u8> {
     let str = move value
     return move createByteList(str)

@@ -1,0 +1,834 @@
+import silk.num.i8
+import silk.num.i16
+import silk.num.i32
+import silk.num.isize
+import silk.num.i64
+import silk.num.u8
+import silk.num.u16
+import silk.num.u32
+import silk.num.usize
+import silk.num.u64
+import silk.num.f32
+import silk.num.f64
+
+pub struct num {}
+
+pub interface NumCast<T> {
+  fn cast(self: Self) -> T
+}
+
+impl num {
+  /// struct level cast function
+  pub fn cast<U, T: NumCast<U>>(n: T) -> U {
+    return cast<U, T>(move n)
+  }
+}
+
+/// module level cast function `num.cast()`
+pub fn cast<U, T: NumCast<U>>(n: T) -> U {
+  return NumCast<U>.cast(move n)
+}
+
+// ---- i8 ----
+impl NumCast<i16> for i8 {
+  fn cast(self: Self) -> i16 {
+    return i8.toI16(self)
+  }
+}
+
+impl NumCast<i32> for i8 {
+  fn cast(self: Self) -> i32 {
+    return i8.toI32(self)
+  }
+}
+
+impl NumCast<i64> for i8 {
+  fn cast(self: Self) -> i64 {
+    return i8.toI64(self)
+  }
+}
+
+impl NumCast<isize> for i8 {
+  fn cast(self: Self) -> isize {
+    return i8.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for i8 {
+  fn cast(self: Self) -> u8 {
+    return i8.toU8(self)
+  }
+}
+
+impl NumCast<u16> for i8 {
+  fn cast(self: Self) -> u16 {
+    return i8.toU16(self)
+  }
+}
+
+impl NumCast<u32> for i8 {
+  fn cast(self: Self) -> u32 {
+    return i8.toU32(self)
+  }
+}
+
+impl NumCast<u64> for i8 {
+  fn cast(self: Self) -> u64 {
+    return i8.toU64(self)
+  }
+}
+
+impl NumCast<usize> for i8 {
+  fn cast(self: Self) -> usize {
+    return i8.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for i8 {
+  fn cast(self: Self) -> f32 {
+    return i8.toF32(self)
+  }
+}
+
+impl NumCast<f64> for i8 {
+  fn cast(self: Self) -> f64 {
+    return i8.toF64(self)
+  }
+}
+
+// ---- i16 ----
+impl NumCast<i8> for i16 {
+  fn cast(self: Self) -> i8 {
+    return i16.toI8(self)
+  }
+}
+
+impl NumCast<i32> for i16 {
+  fn cast(self: Self) -> i32 {
+    return i16.toI32(self)
+  }
+}
+
+impl NumCast<i64> for i16 {
+  fn cast(self: Self) -> i64 {
+    return i16.toI64(self)
+  }
+}
+
+impl NumCast<isize> for i16 {
+  fn cast(self: Self) -> isize {
+    return i16.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for i16 {
+  fn cast(self: Self) -> u8 {
+    return i16.toU8(self)
+  }
+}
+
+impl NumCast<u16> for i16 {
+  fn cast(self: Self) -> u16 {
+    return i16.toU16(self)
+  }
+}
+
+impl NumCast<u32> for i16 {
+  fn cast(self: Self) -> u32 {
+    return i16.toU32(self)
+  }
+}
+
+impl NumCast<u64> for i16 {
+  fn cast(self: Self) -> u64 {
+    return i16.toU64(self)
+  }
+}
+
+impl NumCast<usize> for i16 {
+  fn cast(self: Self) -> usize {
+    return i16.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for i16 {
+  fn cast(self: Self) -> f32 {
+    return i16.toF32(self)
+  }
+}
+
+impl NumCast<f64> for i16 {
+  fn cast(self: Self) -> f64 {
+    return i16.toF64(self)
+  }
+}
+
+// ---- i32 ----
+impl NumCast<i8> for i32 {
+  fn cast(self: Self) -> i8 {
+    return i32.toI8(self)
+  }
+}
+
+impl NumCast<i16> for i32 {
+  fn cast(self: Self) -> i16 {
+    return i32.toI16(self)
+  }
+}
+
+impl NumCast<i64> for i32 {
+  fn cast(self: Self) -> i64 {
+    return i32.toI64(self)
+  }
+}
+
+impl NumCast<isize> for i32 {
+  fn cast(self: Self) -> isize {
+    return i32.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for i32 {
+  fn cast(self: Self) -> u8 {
+    return i32.toU8(self)
+  }
+}
+
+impl NumCast<u16> for i32 {
+  fn cast(self: Self) -> u16 {
+    return i32.toU16(self)
+  }
+}
+
+impl NumCast<u32> for i32 {
+  fn cast(self: Self) -> u32 {
+    return i32.toU32(self)
+  }
+}
+
+impl NumCast<u64> for i32 {
+  fn cast(self: Self) -> u64 {
+    return i32.toU64(self)
+  }
+}
+
+impl NumCast<usize> for i32 {
+  fn cast(self: Self) -> usize {
+    return i32.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for i32 {
+  fn cast(self: Self) -> f32 {
+    return i32.toF32(self)
+  }
+}
+
+impl NumCast<f64> for i32 {
+  fn cast(self: Self) -> f64 {
+    return i32.toF64(self)
+  }
+}
+
+// ---- i64 ----
+impl NumCast<i8> for i64 {
+  fn cast(self: Self) -> i8 {
+    return i64.toI8(self)
+  }
+}
+
+impl NumCast<i16> for i64 {
+  fn cast(self: Self) -> i16 {
+    return i64.toI16(self)
+  }
+}
+
+impl NumCast<i32> for i64 {
+  fn cast(self: Self) -> i32 {
+    return i64.toI32(self)
+  }
+}
+
+impl NumCast<isize> for i64 {
+  fn cast(self: Self) -> isize {
+    return i64.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for i64 {
+  fn cast(self: Self) -> u8 {
+    return i64.toU8(self)
+  }
+}
+
+impl NumCast<u16> for i64 {
+  fn cast(self: Self) -> u16 {
+    return i64.toU16(self)
+  }
+}
+
+impl NumCast<u32> for i64 {
+  fn cast(self: Self) -> u32 {
+    return i64.toU32(self)
+  }
+}
+
+impl NumCast<u64> for i64 {
+  fn cast(self: Self) -> u64 {
+    return i64.toU64(self)
+  }
+}
+
+impl NumCast<usize> for i64 {
+  fn cast(self: Self) -> usize {
+    return i64.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for i64 {
+  fn cast(self: Self) -> f32 {
+    return i64.toF32(self)
+  }
+}
+
+impl NumCast<f64> for i64 {
+  fn cast(self: Self) -> f64 {
+    return i64.toF64(self)
+  }
+}
+
+// ---- isize ----
+impl NumCast<i8> for isize {
+  fn cast(self: Self) -> i8 {
+    return isize.toI8(self)
+  }
+}
+
+impl NumCast<i16> for isize {
+  fn cast(self: Self) -> i16 {
+    return isize.toI16(self)
+  }
+}
+
+impl NumCast<i32> for isize {
+  fn cast(self: Self) -> i32 {
+    return isize.toI32(self)
+  }
+}
+
+impl NumCast<i64> for isize {
+  fn cast(self: Self) -> i64 {
+    return isize.toI64(self)
+  }
+}
+
+impl NumCast<u8> for isize {
+  fn cast(self: Self) -> u8 {
+    return isize.toU8(self)
+  }
+}
+
+impl NumCast<u16> for isize {
+  fn cast(self: Self) -> u16 {
+    return isize.toU16(self)
+  }
+}
+
+impl NumCast<u32> for isize {
+  fn cast(self: Self) -> u32 {
+    return isize.toU32(self)
+  }
+}
+
+impl NumCast<u64> for isize {
+  fn cast(self: Self) -> u64 {
+    return isize.toU64(self)
+  }
+}
+
+impl NumCast<usize> for isize {
+  fn cast(self: Self) -> usize {
+    return isize.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for isize {
+  fn cast(self: Self) -> f32 {
+    return isize.toF32(self)
+  }
+}
+
+impl NumCast<f64> for isize {
+  fn cast(self: Self) -> f64 {
+    return isize.toF64(self)
+  }
+}
+
+// ---- u8 ----
+impl NumCast<i8> for u8 {
+  fn cast(self: Self) -> i8 {
+    return u8.toI8(self)
+  }
+}
+
+impl NumCast<i16> for u8 {
+  fn cast(self: Self) -> i16 {
+    return u8.toI16(self)
+  }
+}
+
+impl NumCast<i32> for u8 {
+  fn cast(self: Self) -> i32 {
+    return u8.toI32(self)
+  }
+}
+
+impl NumCast<i64> for u8 {
+  fn cast(self: Self) -> i64 {
+    return u8.toI64(self)
+  }
+}
+
+impl NumCast<isize> for u8 {
+  fn cast(self: Self) -> isize {
+    return u8.toIsize(self)
+  }
+}
+
+impl NumCast<u16> for u8 {
+  fn cast(self: Self) -> u16 {
+    return u8.toU16(self)
+  }
+}
+
+impl NumCast<u32> for u8 {
+  fn cast(self: Self) -> u32 {
+    return u8.toU32(self)
+  }
+}
+
+impl NumCast<u64> for u8 {
+  fn cast(self: Self) -> u64 {
+    return u8.toU64(self)
+  }
+}
+
+impl NumCast<usize> for u8 {
+  fn cast(self: Self) -> usize {
+    return u8.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for u8 {
+  fn cast(self: Self) -> f32 {
+    return u8.toF32(self)
+  }
+}
+
+impl NumCast<f64> for u8 {
+  fn cast(self: Self) -> f64 {
+    return u8.toF64(self)
+  }
+}
+
+// ---- u16 ----
+impl NumCast<i8> for u16 {
+  fn cast(self: Self) -> i8 {
+    return u16.toI8(self)
+  }
+}
+
+impl NumCast<i16> for u16 {
+  fn cast(self: Self) -> i16 {
+    return u16.toI16(self)
+  }
+}
+
+impl NumCast<i32> for u16 {
+  fn cast(self: Self) -> i32 {
+    return u16.toI32(self)
+  }
+}
+
+impl NumCast<i64> for u16 {
+  fn cast(self: Self) -> i64 {
+    return u16.toI64(self)
+  }
+}
+
+impl NumCast<isize> for u16 {
+  fn cast(self: Self) -> isize {
+    return u16.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for u16 {
+  fn cast(self: Self) -> u8 {
+    return u16.toU8(self)
+  }
+}
+
+impl NumCast<u32> for u16 {
+  fn cast(self: Self) -> u32 {
+    return u16.toU32(self)
+  }
+}
+
+impl NumCast<u64> for u16 {
+  fn cast(self: Self) -> u64 {
+    return u16.toU64(self)
+  }
+}
+
+impl NumCast<usize> for u16 {
+  fn cast(self: Self) -> usize {
+    return u16.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for u16 {
+  fn cast(self: Self) -> f32 {
+    return u16.toF32(self)
+  }
+}
+
+impl NumCast<f64> for u16 {
+  fn cast(self: Self) -> f64 {
+    return u16.toF64(self)
+  }
+}
+
+// ---- u32 ----
+impl NumCast<i8> for u32 {
+  fn cast(self: Self) -> i8 {
+    return u32.toI8(self)
+  }
+}
+
+impl NumCast<i16> for u32 {
+  fn cast(self: Self) -> i16 {
+    return u32.toI16(self)
+  }
+}
+
+impl NumCast<i32> for u32 {
+  fn cast(self: Self) -> i32 {
+    return u32.toI32(self)
+  }
+}
+
+impl NumCast<i64> for u32 {
+  fn cast(self: Self) -> i64 {
+    return u32.toI64(self)
+  }
+}
+
+impl NumCast<isize> for u32 {
+  fn cast(self: Self) -> isize {
+    return u32.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for u32 {
+  fn cast(self: Self) -> u8 {
+    return u32.toU8(self)
+  }
+}
+
+impl NumCast<u16> for u32 {
+  fn cast(self: Self) -> u16 {
+    return u32.toU16(self)
+  }
+}
+
+impl NumCast<u64> for u32 {
+  fn cast(self: Self) -> u64 {
+    return u32.toU64(self)
+  }
+}
+
+impl NumCast<usize> for u32 {
+  fn cast(self: Self) -> usize {
+    return u32.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for u32 {
+  fn cast(self: Self) -> f32 {
+    return u32.toF32(self)
+  }
+}
+
+impl NumCast<f64> for u32 {
+  fn cast(self: Self) -> f64 {
+    return u32.toF64(self)
+  }
+}
+
+// ---- u64 ----
+impl NumCast<i8> for u64 {
+  fn cast(self: Self) -> i8 {
+    return u64.toI8(self)
+  }
+}
+
+impl NumCast<i16> for u64 {
+  fn cast(self: Self) -> i16 {
+    return u64.toI16(self)
+  }
+}
+
+impl NumCast<i32> for u64 {
+  fn cast(self: Self) -> i32 {
+    return u64.toI32(self)
+  }
+}
+
+impl NumCast<i64> for u64 {
+  fn cast(self: Self) -> i64 {
+    return u64.toI64(self)
+  }
+}
+
+impl NumCast<isize> for u64 {
+  fn cast(self: Self) -> isize {
+    return u64.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for u64 {
+  fn cast(self: Self) -> u8 {
+    return u64.toU8(self)
+  }
+}
+
+impl NumCast<u16> for u64 {
+  fn cast(self: Self) -> u16 {
+    return u64.toU16(self)
+  }
+}
+
+impl NumCast<u32> for u64 {
+  fn cast(self: Self) -> u32 {
+    return u64.toU32(self)
+  }
+}
+
+impl NumCast<usize> for u64 {
+  fn cast(self: Self) -> usize {
+    return u64.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for u64 {
+  fn cast(self: Self) -> f32 {
+    return u64.toF32(self)
+  }
+}
+
+impl NumCast<f64> for u64 {
+  fn cast(self: Self) -> f64 {
+    return u64.toF64(self)
+  }
+}
+
+// ---- usize ----
+impl NumCast<i8> for usize {
+  fn cast(self: Self) -> i8 {
+    return usize.toI8(self)
+  }
+}
+
+impl NumCast<i16> for usize {
+  fn cast(self: Self) -> i16 {
+    return usize.toI16(self)
+  }
+}
+
+impl NumCast<i32> for usize {
+  fn cast(self: Self) -> i32 {
+    return usize.toI32(self)
+  }
+}
+
+impl NumCast<i64> for usize {
+  fn cast(self: Self) -> i64 {
+    return usize.toI64(self)
+  }
+}
+
+impl NumCast<isize> for usize {
+  fn cast(self: Self) -> isize {
+    return usize.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for usize {
+  fn cast(self: Self) -> u8 {
+    return usize.toU8(self)
+  }
+}
+
+impl NumCast<u16> for usize {
+  fn cast(self: Self) -> u16 {
+    return usize.toU16(self)
+  }
+}
+
+impl NumCast<u32> for usize {
+  fn cast(self: Self) -> u32 {
+    return usize.toU32(self)
+  }
+}
+
+impl NumCast<u64> for usize {
+  fn cast(self: Self) -> u64 {
+    return usize.toU64(self)
+  }
+}
+
+impl NumCast<f32> for usize {
+  fn cast(self: Self) -> f32 {
+    return usize.toF32(self)
+  }
+}
+
+impl NumCast<f64> for usize {
+  fn cast(self: Self) -> f64 {
+    return usize.toF64(self)
+  }
+}
+
+// ---- f32 ----
+impl NumCast<i8> for f32 {
+  fn cast(self: Self) -> i8 {
+    return f32.toI8(self)
+  }
+}
+
+impl NumCast<i16> for f32 {
+  fn cast(self: Self) -> i16 {
+    return f32.toI16(self)
+  }
+}
+
+impl NumCast<i32> for f32 {
+  fn cast(self: Self) -> i32 {
+    return f32.toI32(self)
+  }
+}
+
+impl NumCast<i64> for f32 {
+  fn cast(self: Self) -> i64 {
+    return f32.toI64(self)
+  }
+}
+
+impl NumCast<isize> for f32 {
+  fn cast(self: Self) -> isize {
+    return f32.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for f32 {
+  fn cast(self: Self) -> u8 {
+    return f32.toU8(self)
+  }
+}
+
+impl NumCast<u16> for f32 {
+  fn cast(self: Self) -> u16 {
+    return f32.toU16(self)
+  }
+}
+
+impl NumCast<u32> for f32 {
+  fn cast(self: Self) -> u32 {
+    return f32.toU32(self)
+  }
+}
+
+impl NumCast<u64> for f32 {
+  fn cast(self: Self) -> u64 {
+    return f32.toU64(self)
+  }
+}
+
+impl NumCast<usize> for f32 {
+  fn cast(self: Self) -> usize {
+    return f32.toUsize(self)
+  }
+}
+
+impl NumCast<f64> for f32 {
+  fn cast(self: Self) -> f64 {
+    return f32.toF64(self)
+  }
+}
+
+// ---- f64 ----
+impl NumCast<i8> for f64 {
+  fn cast(self: Self) -> i8 {
+    return f64.toI8(self)
+  }
+}
+
+impl NumCast<i16> for f64 {
+  fn cast(self: Self) -> i16 {
+    return f64.toI16(self)
+  }
+}
+
+impl NumCast<i32> for f64 {
+  fn cast(self: Self) -> i32 {
+    return f64.toI32(self)
+  }
+}
+
+impl NumCast<i64> for f64 {
+  fn cast(self: Self) -> i64 {
+    return f64.toI64(self)
+  }
+}
+
+impl NumCast<isize> for f64 {
+  fn cast(self: Self) -> isize {
+    return f64.toIsize(self)
+  }
+}
+
+impl NumCast<u8> for f64 {
+  fn cast(self: Self) -> u8 {
+    return f64.toU8(self)
+  }
+}
+
+impl NumCast<u16> for f64 {
+  fn cast(self: Self) -> u16 {
+    return f64.toU16(self)
+  }
+}
+
+impl NumCast<u32> for f64 {
+  fn cast(self: Self) -> u32 {
+    return f64.toU32(self)
+  }
+}
+
+impl NumCast<u64> for f64 {
+  fn cast(self: Self) -> u64 {
+    return f64.toU64(self)
+  }
+}
+
+impl NumCast<usize> for f64 {
+  fn cast(self: Self) -> usize {
+    return f64.toUsize(self)
+  }
+}
+
+impl NumCast<f32> for f64 {
+  fn cast(self: Self) -> f32 {
+    return f64.toF32(self)
+  }
+}

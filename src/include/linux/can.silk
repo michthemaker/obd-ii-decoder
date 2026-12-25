@@ -30,7 +30,7 @@ pub extern "C" struct can_frame {
 }
 
 impl can_frame {
-  // Zero initialized can_frame
+  /// Zero initialized can_frame
   pub fn default() -> Self {
     return can_frame {
       can_id: 0,

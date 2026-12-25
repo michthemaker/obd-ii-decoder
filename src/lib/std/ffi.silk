@@ -1,6 +1,6 @@
 import silk.core.target { Target, OperatingSystem, Arch }
 import silk.core.target
-pub import lib.std.c_str { ByteList, CString, CStr, NulError }
+pub import lib.std.c_str { IntoByteList, CString, CStr, NulError }
 
 // Fixed-width C types
 pub type c_schar = i8

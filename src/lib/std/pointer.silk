@@ -65,3 +65,51 @@ pub unsafe fn castSliceToVoid<T>(t: &[T]) -> *const ffi.c_void {
     )
   }
 }
+
+/// Returns a pointer to the value that `value` refers to.
+///
+/// # Gotchas
+///
+/// The borrow ends when this call returns. The pointer does not keep the value alive or prevent
+/// other access to it. Each later use must make sure that the value is still alive.
+@inlineAlways
+pub fn fromRef<T>(value: &T) -> *const T {
+  return Intrinsic.pointerFromRef<T>(value)
+}
+
+/// Returns a pointer to the value that `value` refers to.
+///
+/// # Gotchas
+///
+/// The borrow ends when this call returns. The pointer does not keep the value alive or prevent
+/// other access to it. Each later use must make sure that the value is still alive.
+@inlineAlways
+pub fn fromMutRef<T>(value: &mut T) -> *mut T {
+  return Intrinsic.pointerFromMutRef<T>(&mut value)
+}
+
+/// Returns a pointer to the first element of `values`.
+///
+/// # Gotchas
+///
+/// The pointer has no length. Pass `values.length` to the code that uses it. The result type
+/// doesn't allow null.
+@inlineAlways
+pub fn fromSlice<T>(values: &[T]) -> [*]const T {
+  return unsafe Intrinsic.pointerRequalify<?[*]const T, [*]const T>(
+    Intrinsic.pointerFromSlice<T>(values),
+  )
+}
+
+/// Returns a pointer to the first element of `values`.
+///
+/// # Gotchas
+///
+/// The pointer has no length. Pass `values.length` to the code that uses it. The result type
+/// doesn't allow null.
+@inlineAlways
+pub fn fromMutSlice<T>(values: &mut [T]) -> [*]mut T {
+  return unsafe Intrinsic.pointerRequalify<?[*]mut T, [*]mut T>(
+    Intrinsic.pointerFromMutSlice<T>(&mut values),
+  )
+}

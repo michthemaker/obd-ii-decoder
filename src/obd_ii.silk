@@ -1,0 +1,22 @@
+pub enum(u32) OBD_II_ECU_REQUEST {
+  PHYS_ADDR = 0x7E0, // ECU 1, physical addressing (most common single-ECU request)
+  PHYS_ADDR_ECU2 = 0x7E1,
+  PHYS_ADDR_ECU3 = 0x7E2,
+  PHYS_ADDR_ECU4 = 0x7E3,
+  PHYS_ADDR_ECU5 = 0x7E4,
+  PHYS_ADDR_ECU6 = 0x7E5,
+  PHYS_ADDR_ECU7 = 0x7E6,
+  PHYS_ADDR_ECU8 = 0x7E7,
+  FUNC_ADDR = 0x7DF, // broadcast request, any ECU may answer
+}
+
+pub enum(u32) OBD_II_ECU_RESPONSE {
+  PHYS_ADDR = 0x7E8, // ECU 1 reply
+  PHYS_ADDR_ECU2 = 0x7E9,
+  PHYS_ADDR_ECU3 = 0x7EA,
+  PHYS_ADDR_ECU4 = 0x7EB,
+  PHYS_ADDR_ECU5 = 0x7EC,
+  PHYS_ADDR_ECU6 = 0x7ED,
+  PHYS_ADDR_ECU7 = 0x7EE,
+  PHYS_ADDR_ECU8 = 0x7EF,
+}

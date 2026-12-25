@@ -1,4 +1,4 @@
 /build/
 /silk.local.toml
 
-*.sh
+shell.sh

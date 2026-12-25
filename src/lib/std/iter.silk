@@ -24,7 +24,7 @@ impl Range {
 /// # Example
 /// ```silk
 /// let mut iter = range(0, 5)
-/// while let Step.Index { i } = move iter.next() {
+/// while let Step.Index { i } = iter.next() {
 ///  println("{}", &.(i))
 /// }
 /// ```
