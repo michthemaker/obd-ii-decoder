@@ -29,6 +29,7 @@ import silk.collections.slice { Slice }
 pub effect fn main() -> ()
   ! Error | result.UnwrapError {
   unsafe {
+    _println("no reply or multi-fram {} ", &.(2 ^ 12))
     let mut res: ffi.c_int = 0
     let mut fd: ffi.c_int = 0
     fd = socket(PF_CAN, __socket_type.value(__socket_type.SOCK_RAW), CAN_RAW)

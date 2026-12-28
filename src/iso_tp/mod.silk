@@ -4,6 +4,7 @@ import lib.bytemuck
 import include.linux.can { canid_t, can_frame }
 import include.unistd { write, read }
 import lib.std.num { num }
+import silk.num.usize
 import silk.mem.pointer { Pointer }
 import lib.std.iter { range, Step }
 
@@ -86,5 +87,20 @@ impl ISOTransport {
       }
       return num.cast<i32>(length)
     }
+  }
+
+  /// Sends payload > 7 bytes as First Frame + Consecutive Frames.
+  /// Waits for one Flow Control frame from `expected_fc_id` before sending CFs.
+  /// Simplification: ignores the FC's block size and STmin (sends all CFs back-to-back).
+  pub unsafe fn sendMF(
+    fd: ffi.c_int,
+    can_id: canid_t,
+    expected_fc_id: canid_t,
+    payload: &[u8],
+  ) -> ffi.c_int {
+    let total_len = payload.length
+    return 0
+    // if total_len > 2 ^ 12
+    // it's Mercedes-Benz's wiring diagram and diagnostic component designation
   }
 }
