@@ -7,8 +7,8 @@ import lib.std.error { Error }
 import lib.std.result
 import lib.bytemuck
 import include.unistd { close }
-import obd_ii { OBD_II_ECU_REQUEST }
-import can.iso_transport { ISOTransport }
+import obd_ii.ecu_ids { OBD_II_ECU_RESPONSE }
+import iso_tp { ISOTransport }
 import lib.std.pointer
 import lib.std.num
 import lib.std.c_str { CString }
@@ -58,12 +58,13 @@ pub effect fn main() -> ()
     )
 
     let mut buf: [u8; 7] = [0; 7]
-    let req_id = OBD_II_ECU_REQUEST.value(OBD_II_ECU_REQUEST.PHYS_ADDR)
+    let response_id = OBD_II_ECU_RESPONSE.value(OBD_II_ECU_RESPONSE.PHYS_ADDR)
 
     let mut iter = range(0, 5)
     while let Step.Index { .. } = iter.next() {
-      let n = ISOTransport.recvSF(fd, req_id, pointer.fromMutSlice(&mut buf), buf.length)
+      let n = ISOTransport.recvSF(fd, response_id, pointer.fromMutSlice(&mut buf), buf.length)
 
+      let requested_service: u8 = 0x10
       match true {
         true if n < 0 => {
           _println("no reply or multi-frame ", &.())
@@ -73,7 +74,7 @@ pub effect fn main() -> ()
           let nrc = buf[2]
           _println("negative response: service {:?} nrc {:?}", &.(requested_service, nrc))
         }
-        true if buf[0] == (buf[1] + 0x40) => {
+        true if buf[0] == (requested_service + 0x40) => {
           let data_len = num.cast<usize>(n)
             - 1 // n is total payload length, minus the service-echo byte
           let data = Slice.view(&buf, 1, data_len)

@@ -1,0 +1,92 @@
+//! UDS Service Identifiers (SID)
+//!
+//! # Details
+//! All SIDs are requests. To get their responses, add `0x40` to them.
+//! ```silk
+//! let res = UDS_SERVICE_IDENTIFIER.value(UDS_SERVICE_IDENTIFIER.AccessTimingParameter) + 0x40
+//! ```
+
+pub enum(u8) UDS_SERVICE_IDENTIFIER {
+  // Diagnostic and Communications Management
+
+  /// Control which UDS services are available
+  DiagnosticSessionControl = 0x10,
+  /// Reset the ECU (hard reset, key off, soft reset)
+  ECUReset = 0x11,
+  /// Enable use of security-critical services via authentication
+  SecurityAccess = 0x27,
+  /// Turn sending/receiving of messages on/off in the ECU
+  CommunicationControl = 0x28,
+  /// Enable more advanced authentication vs. 0x27 (PKI-based exchange)
+  Authentication = 0x29,
+  /// Send a heartbeat periodically to remain in the current session
+  TesterPresent = 0x3E,
+  /// View/modify timing parameters used in client/server communication
+  AccessTimingParameter = 0x83,
+  /// Send encrypted data via ISO 15764 (Extended Data Link Security)
+  SecuredDataTransmission = 0x84,
+  /// Enable/disable detection of errors
+  ControlDTCSetting = 0x85,
+  /// Request that an ECU processes a service request if an event happens
+  ResponseOnEvent = 0x86,
+  /// Set the baud rate for diagnostic access
+  LinkControl = 0x87,
+
+  // Data Transmission
+
+  /// Read data from targeted ECU (e.g. VIN, sensor data values)
+  ReadDataByIdentifier = 0x22,
+  /// Read data from physical memory
+  ReadMemoryByAddress = 0x23,
+  /// Read information about how to scale data identifiers
+  ReadScalingDataByIdentifier = 0x24,
+  /// Request ECU to broadcast sensor data at slow/medium/fast/stop rate
+  ReadDataByPeriodicIdentifier = 0x2A,
+  /// Define data parameter for use in 0x22 or 0x2A dynamically
+  DynamicallyDefineDataIdentifier = 0x2C,
+  /// Program specific variables determined by data parameters
+  WriteDataByIdentifier = 0x2E,
+  /// Write information to the ECU's memory
+  WriteMemoryByAddress = 0x3D,
+
+  // Diagnostic Trouble Codes (DTCs)
+
+  /// Delete stored DTCs
+  ClearDiagnosticInformation = 0x14,
+  /// Read stored DTCs, as well as related information
+  ReadDTCInformation = 0x19,
+
+  // Input/Output Control
+
+  /// Gain control over ECU analog/digital inputs/outputs
+  InputOutputControlByIdentifier = 0x2F,
+
+  // Routine Control
+
+  /// Initiate/stop routines (e.g. self-testing, erasing of flash memory)
+  RoutineControl = 0x31,
+
+  // Upload/Download
+
+  /// Start request to add software/data to ECU (including location/size)
+  RequestDownload = 0x34,
+  /// Start request to read software/data from ECU (including location/size)
+  RequestUpload = 0x35,
+  /// Perform actual transfer of data following use of 0x74/0x75
+  TransferData = 0x36,
+  /// Stop the transfer of data
+  RequestTransferExit = 0x37,
+  /// Perform a file download/upload to/from the ECU
+  RequestFileTransfer = 0x38,
+}
+
+/// Sent with a Negative Response Code when a request cannot be handled
+pub const UDS_SERVICE_IDENTIFIER_NEGATIVE_RESPONSE: u8 = 0x7F
+
+/// Constant to get the response
+/// # Details
+/// All SIDs are requests. To get their responses, add `0x40` to them.
+/// ```silk
+/// let res = UDS_SERVICE_IDENTIFIER.value(UDS_SERVICE_IDENTIFIER.AccessTimingParameter) + 0x40
+/// ```
+pub const UDS_SERVICE_IDENTIFIER_RESPONSE: u8 = 0x40

@@ -5,7 +5,7 @@ import include.linux.can { canid_t, can_frame }
 import include.unistd { write, read }
 import lib.std.num { num }
 import silk.mem.pointer { Pointer }
-import silk.num.u16
+import lib.std.iter { range, Step }
 
 /// Owner of ISOTransport associated methods
 pub struct ISOTransport {}
@@ -14,17 +14,20 @@ impl ISOTransport {
   /// Sends one ISO transport frame.
   ///
   /// # Details
+  /// Extracts the PCI (Protocol Control Information) byte as the `payload` length
+  ///
   /// returns the number of bytes written or -1 when an error occurs.
   pub unsafe fn sendSF(fd: ffi.c_int, can_id: canid_t, payload: &[u8]) -> ffi.c_int {
     if payload.length > 7 {
       return -1 // meaning multi-frame
     }
     let mut data: [u8; 8] = [0; 8]
+
+    // set PCI byte
     data[0] = num.cast<u8>(payload.length)
-    let mut i: usize = 0
-    while i < payload.length {
-      data[1 + i] = payload[i]
-      i = i + 1
+    let mut iter = range(1, payload.length)
+    while let Step.Index { i } = iter.next() {
+      data[i] = payload[i]
     }
     let frame = can_frame {
       can_id: move can_id,
@@ -35,8 +38,8 @@ impl ISOTransport {
       data: move data,
     }
     unsafe {
-      let write_res = write(move fd, pointer.castToVoid(&frame), bytemuck.sizeOf<can_frame>())
-      return num.cast<i32>(write_res)
+      let res = write(move fd, pointer.castToVoid(&frame), bytemuck.sizeOf<can_frame>())
+      return num.cast<i32>(res)
     }
   }
 
@@ -58,15 +61,15 @@ impl ISOTransport {
         pointer.castToVoidMut(&mut frame),
         bytemuck.sizeOf<can_frame>(),
       )
+
+      // 0x[type][length] e.g 0x02, 0x34
       let pci_byte = frame.data[0]
       match true {
         true if (number_of_bytes != 16) || (frame.can_id != expected_id) => {
           return -1
         }
-
-        // not a single-frame
-        // first frame.data is pci byte
         true if (pci_byte & 0xF0) != 0x00 => {
+          // not a single-frame
           return -2
         }
         _ => {}
@@ -76,34 +79,12 @@ impl ISOTransport {
         return -3
       }
 
-      let mut i: usize = 0
-      while i < length {
+      let mut iter = range(0, length)
+      while let Step.Index { i } = iter.next() {
         let dest = Pointer.atMut(out, i)
-        Pointer.write(dest, frame.data[1 + 1])
-        i = i + 1
+        Pointer.write(dest, frame.data[1 + i])
       }
       return num.cast<i32>(length)
-
-      return 0
     }
-  }
-}
-
-/// Owner of UDSRequest associated methods
-pub struct UDSRequest {}
-
-impl UDSRequest {
-  /// # Details
-  /// Service 0x10: DiagnosticSessionControl
-  pub unsafe fn sessionControl(fd: ffi.c_int, req_id: canid_t, session: u8) -> ffi.c_int {
-    let payload: [u8; 2] = [0x1, session]
-    return unsafe ISOTransport.sendSF(fd, req_id, &payload)
-  }
-
-  /// # Details
-  /// Service 0x22: ReadDataByIdentifier
-  pub unsafe fn readDID(fd: ffi.c_int, req_id: canid_t, did: u16) -> ffi.c_int {
-    let payload: [u8; 3] = [0x22, num.cast<u8>(u16.shiftRight(did, 8)), num.cast<u8>(did & 0xFF)]
-    return unsafe ISOTransport.sendSF(fd, req_id, &payload)
   }
 }

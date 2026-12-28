@@ -10,6 +10,7 @@ import silk.num.usize
 import silk.num.u64
 import silk.num.f32
 import silk.num.f64
+import lib.std.u128 { u128 }
 
 pub struct num {}
 
@@ -75,6 +76,12 @@ impl NumCast<u32> for i8 {
 impl NumCast<u64> for i8 {
   fn cast(self: Self) -> u64 {
     return i8.toU64(self)
+  }
+}
+
+impl NumCast<u128> for i8 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
   }
 }
 
@@ -145,6 +152,12 @@ impl NumCast<u64> for i16 {
   }
 }
 
+impl NumCast<u128> for i16 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
+  }
+}
+
 impl NumCast<usize> for i16 {
   fn cast(self: Self) -> usize {
     return i16.toUsize(self)
@@ -209,6 +222,12 @@ impl NumCast<u32> for i32 {
 impl NumCast<u64> for i32 {
   fn cast(self: Self) -> u64 {
     return i32.toU64(self)
+  }
+}
+
+impl NumCast<u128> for i32 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
   }
 }
 
@@ -279,6 +298,12 @@ impl NumCast<u64> for i64 {
   }
 }
 
+impl NumCast<u128> for i64 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
+  }
+}
+
 impl NumCast<usize> for i64 {
   fn cast(self: Self) -> usize {
     return i64.toUsize(self)
@@ -343,6 +368,12 @@ impl NumCast<u32> for isize {
 impl NumCast<u64> for isize {
   fn cast(self: Self) -> u64 {
     return isize.toU64(self)
+  }
+}
+
+impl NumCast<u128> for isize {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
   }
 }
 
@@ -413,6 +444,12 @@ impl NumCast<u64> for u8 {
   }
 }
 
+impl NumCast<u128> for u8 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
+  }
+}
+
 impl NumCast<usize> for u8 {
   fn cast(self: Self) -> usize {
     return u8.toUsize(self)
@@ -477,6 +514,12 @@ impl NumCast<u32> for u16 {
 impl NumCast<u64> for u16 {
   fn cast(self: Self) -> u64 {
     return u16.toU64(self)
+  }
+}
+
+impl NumCast<u128> for u16 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
   }
 }
 
@@ -547,6 +590,12 @@ impl NumCast<u64> for u32 {
   }
 }
 
+impl NumCast<u128> for u32 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
+  }
+}
+
 impl NumCast<usize> for u32 {
   fn cast(self: Self) -> usize {
     return u32.toUsize(self)
@@ -614,6 +663,12 @@ impl NumCast<u32> for u64 {
   }
 }
 
+impl NumCast<u128> for u64 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(self)
+  }
+}
+
 impl NumCast<usize> for u64 {
   fn cast(self: Self) -> usize {
     return u64.toUsize(self)
@@ -629,6 +684,80 @@ impl NumCast<f32> for u64 {
 impl NumCast<f64> for u64 {
   fn cast(self: Self) -> f64 {
     return u64.toF64(self)
+  }
+}
+
+// ---- u128 ----
+
+impl NumCast<i8> for u128 {
+  fn cast(self: Self) -> i8 {
+    return num.cast<i8>(self.toU64())
+  }
+}
+
+impl NumCast<i16> for u128 {
+  fn cast(self: Self) -> i16 {
+    return num.cast<i16>(self.toU64())
+  }
+}
+
+impl NumCast<i32> for u128 {
+  fn cast(self: Self) -> i32 {
+    return num.cast<i32>(self.toU64())
+  }
+}
+
+impl NumCast<isize> for u128 {
+  fn cast(self: Self) -> isize {
+    return num.cast<isize>(self.toU64())
+  }
+}
+
+impl NumCast<i64> for u128 {
+  fn cast(self: Self) -> i64 {
+    return num.cast<i64>(self.toU64())
+  }
+}
+
+impl NumCast<u8> for u128 {
+  fn cast(self: Self) -> u8 {
+    return num.cast<u8>(self.toU64())
+  }
+}
+
+impl NumCast<u16> for u128 {
+  fn cast(self: Self) -> u16 {
+    return num.cast<u16>(self.toU64())
+  }
+}
+
+impl NumCast<u32> for u128 {
+  fn cast(self: Self) -> u32 {
+    return num.cast<u32>(self.toU64())
+  }
+}
+
+impl NumCast<usize> for u128 {
+  fn cast(self: Self) -> usize {
+    return num.cast<usize>(self.toU64())
+  }
+}
+
+impl NumCast<u64> for u128 {
+  fn cast(self: Self) -> u64 {
+    return self.toU64()
+  }
+}
+
+impl NumCast<f32> for u128 {
+  fn cast(self: Self) -> f32 {
+    return self.toF32()
+  }
+}
+
+impl NumCast<f64> for u128 {
+  fn cast(self: Self) -> f64 {
+    return self.toF64()
   }
 }
 
@@ -684,6 +813,12 @@ impl NumCast<u32> for usize {
 impl NumCast<u64> for usize {
   fn cast(self: Self) -> u64 {
     return usize.toU64(self)
+  }
+}
+
+impl NumCast<u128> for usize {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
   }
 }
 
@@ -754,6 +889,12 @@ impl NumCast<u64> for f32 {
   }
 }
 
+impl NumCast<u128> for f32 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
+  }
+}
+
 impl NumCast<usize> for f32 {
   fn cast(self: Self) -> usize {
     return f32.toUsize(self)
@@ -818,6 +959,12 @@ impl NumCast<u32> for f64 {
 impl NumCast<u64> for f64 {
   fn cast(self: Self) -> u64 {
     return f64.toU64(self)
+  }
+}
+
+impl NumCast<u128> for f64 {
+  fn cast(self: Self) -> u128 {
+    return u128.fromU64(num.cast<u64>(self))
   }
 }
 
