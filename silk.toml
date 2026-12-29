@@ -1,4 +1,2 @@
 [package]
-name = "obd-ii-decoder"
-version = "0.1.0"
-silk-version = "0.1.0-dev.123"
+name = "obd_ii_decoder"

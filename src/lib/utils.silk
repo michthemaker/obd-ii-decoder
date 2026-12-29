@@ -1,5 +1,5 @@
-pub fn unimplemented() -> () {
-  Intrinsic.trap("unimplemented operation")
+pub fn unimplemented() -> void {
+  @trap()
 }
 
-pub fn noop() -> () {}
+pub fn noop() -> void {}
