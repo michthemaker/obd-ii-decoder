@@ -1,5 +1,6 @@
-import silk.text.format { Debug, Formatter, Format }
-import silk.io.writer { WriterError, Writer }
+import std.fmt { Debug, writeVal }
+import std.io.error { IoError }
+import std.io.writer as io_writer
 
 pub enum PodCastError {
   /// If the element size of a slice changes, then the output slice changes
@@ -22,20 +23,8 @@ pub enum PodCastError {
 }
 
 impl Debug for PodCastError {
-  effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
-    return match &self.* {
-      PodCastError.TargetAlignmentGreaterAndInputNotAligned => run Format.write(
-        &mut formatter,
-        b"TargetAlignmentGreaterAndInputNotAligned",
-      )
-      PodCastError.OutputSliceWouldHaveSlop => run Format.write(
-        &mut formatter,
-        b"OutputSliceWouldHaveSlop",
-      )
-      PodCastError.SizeMismatch => run Format.write(&mut formatter, b"SizeMismatch")
-      PodCastError.AlignmentMismatch => run Format.write(&mut formatter, b"AlignmentMismatch")
-    }
+  fn writeDebug(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError>
+  {
+    return writeVal(w, self)
   }
 }
