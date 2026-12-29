@@ -157,7 +157,7 @@ struct Check {
   store_2: u32,
 }
 
-test "bytemuck" {
+test "bytemuck internal tests" {
   var alloc_ref = makeSystemAllocator().allocRef()
   var byte_buf = ByteBuf.new(alloc_ref)
 

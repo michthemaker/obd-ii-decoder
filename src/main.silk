@@ -99,5 +99,37 @@ import std.testing.diff
 import lib.bytemuck.internal { cast, castRef, castMut, castSlice, castMutSlice }
 import lib.bytemuck.pod { PodCastError }
 import lib.std.format
+import lib.std.slice
 
 fn main() -> void {}
+
+test "main tests" {
+  var alloc_ref = makeSystemAllocator().allocRef()
+  var byte_buf = ByteBuf.new(alloc_ref)
+
+  var arr: [8]u128 = { 0, 1, 39, 38, 222, 39, 92, 92 }
+  var slice_from_arr: []u128 = arr[..4]
+
+  valToBuf(&mut byte_buf, &slice_from_arr)
+  println(byte_buf.asStr())
+
+  var slice_ptr = @cast<*[]u128>(&slice_from_arr)
+
+  byte_buf.clear()
+  valToBuf(&mut byte_buf, &slice_ptr)
+  println(byte_buf.asStr())
+
+  var built_again = unsafe { slice.fromRawPartsMut(slice_ptr, 4) }
+
+  byte_buf.clear()
+  valToBuf(&mut byte_buf, &built_again[2])
+  println(byte_buf.asStr())
+  //   valToBuf(&mut byte_buf, &expectOk(will_fail).len)
+  //   println(byte_buf.asStr())
+  //
+  //   var will_fail = castMutSlice<u64, i64>(temp_slice)
+  //   byte_buf.clear()
+  //   valToBuf(&mut byte_buf, &expectOk(will_fail).len)
+  //   valToBuf(&mut byte_buf, &expectOk(will_fail)
+  //     println(byte_buf.asStr())
+}

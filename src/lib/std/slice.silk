@@ -1,19 +1,18 @@
-import silk.mem.pointer { Pointer }
-
-/// Forms a slice from a pointer and a length and a lifetime to tie the slice to.
+/// Forms a slice from a pointer and a length.
 ///
-/// The `length` argument is the number of **elements**, not the number of bytes.
-pub unsafe fn fromRawParts<'a, A, T>(data: [*]const T, length: usize, anchor: &'a A) -> &'a [T] {
-  return unsafe Pointer.borrowMany<A, T>(anchor, data, length)
+/// The `length` argument is the number of **elements**.
+pub unsafe fn fromRawParts<T>(data: *const []T, length: usize) -> []const T {
+  var derefed = *(data)
+  return derefed[0..length]
 }
 
-/// Forms a mutable slice from a pointer and a length and a lifetime to tie the slice to.
+/// Forms a mutable slice from a pointer and a length.
 ///
-/// The `length` argument is the number of **elements**, not the number of bytes.
-pub unsafe fn fromRawPartsMut<'a, A, T>(
-  data: [*]mut T,
+/// The `length` argument is the number of **elements**.
+pub unsafe fn fromRawPartsMut<T>(
+  data: *[]T,
   length: usize,
-  anchor: &'a mut A,
-) -> &'a mut [T] {
-  return unsafe Pointer.borrowManyMut<A, T>(&mut anchor, data, length)
+) -> []T {
+  var derefed = *(data)
+  return derefed[0..length]
 }
