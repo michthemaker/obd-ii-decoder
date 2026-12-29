@@ -29,7 +29,7 @@ impl Instant {
     let start = self
     let end = Instant.now()
     let delta_nanos = ((end.seconds - start.seconds) * 1_000_000_000)
-      + (end.nanoseconds - start.nanoseconds)
+    + (end.nanoseconds - start.nanoseconds)
     return Duration.fromNanos(i64.toU64(delta_nanos))
   }
 
@@ -41,8 +41,8 @@ impl Instant {
 
 impl Debug for Instant {
   effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     if Format.alternate(&formatter) {
       run writeLong(self, &mut formatter)
       return
@@ -53,8 +53,8 @@ impl Debug for Instant {
 
 impl Display for Instant {
   effect fn display(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     run writeLong(self, &mut formatter)
   }
 }
@@ -151,8 +151,8 @@ fn monthName(m: i64) -> string<'static> {
 }
 
 effect fn writeTwo(value: i64, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
+! WriterError
+? &mut Writer {
   if value < 10 {
     run Format.writeText(&mut formatter, "0")
   }
@@ -160,8 +160,8 @@ effect fn writeTwo(value: i64, formatter: &mut Formatter) -> ()
 }
 
 effect fn writeYear(year: i64, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
+! WriterError
+? &mut Writer {
   if year >= 0 && year < 1000 {
     run Format.writeText(&mut formatter, "0")
   }
@@ -176,8 +176,8 @@ effect fn writeYear(year: i64, formatter: &mut Formatter) -> ()
 
 // Prints ".nnn" with leading zeros kept and trailing zeros trimmed; nothing when zero.
 effect fn writeNanos(nanos: i64, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
+! WriterError
+? &mut Writer {
   if nanos == 0 {
     return
   }
@@ -193,8 +193,8 @@ effect fn writeNanos(nanos: i64, formatter: &mut Formatter) -> ()
 }
 
 effect fn writeIso(self: &Instant, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
+! WriterError
+? &mut Writer {
   let c = civil(self.seconds)
   run writeYear(c.year, &mut formatter)
   run Format.writeText(&mut formatter, "-")
@@ -213,8 +213,8 @@ effect fn writeIso(self: &Instant, formatter: &mut Formatter) -> ()
 
 // "Thursday 1 January 1970, week 1, 0s"
 effect fn writeLong(self: &Instant, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
+! WriterError
+? &mut Writer {
   let c = civil(self.seconds)
   let week = (c.dayOfYear - 1) / 7 + 1
   let secOfDay = c.hour * 3600 + c.minute * 60 + c.second
@@ -235,8 +235,8 @@ pub struct Duration {
 
 impl Debug for Duration {
   effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let duration = self
     if Format.alternate(&formatter) {
       run Format.format("{}ms", &.(duration.asMillis()))
@@ -445,8 +445,8 @@ impl Duration {
     return match total {
       Option<u128>.Some { value: n } => {
         if &n
-          > &(from<u128>(u64.MAX) * from<u128>(Duration.NANOS_PER_SEC())
-            + from<u128>(Duration.NANOS_PER_SEC() - 1)) {
+        > &(from<u128>(u64.MAX) * from<u128>(Duration.NANOS_PER_SEC())
+          + from<u128>(Duration.NANOS_PER_SEC() - 1)) {
           return Option<Duration>.none()
         }
         let secs = u128.toU64(n / from<u128>(Duration.NANOS_PER_SEC()))

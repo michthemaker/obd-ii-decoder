@@ -32,7 +32,6 @@
 //! ```
 //!
 //! @category Testing
-
 import silk.testing.testing { Testing as stdTesting }
 import silk.core.effect { Effect }
 import silk.core.result { Result }
@@ -49,7 +48,7 @@ pub import silk.testing.testing { AssertionError }
 ///
 /// - [`AssertionError`] if `condition` is `false`.
 pub effect fn expect<'message>(condition: bool, message: string<'message>) -> ()
-  ! AssertionError<'message> {
+! AssertionError<'message> {
   run stdTesting.expect<'message>(condition, message)
   return ()
 }
@@ -65,7 +64,7 @@ pub effect fn expect<'message>(condition: bool, message: string<'message>) -> ()
 ///
 /// - [`AssertionError`] if `condition` is `true`.
 pub effect fn expectFail<'message>(condition: bool, message: string<'message>) -> ()
-  ! AssertionError<'message> {
+! AssertionError<'message> {
   run stdTesting.expect<'message>(!condition, message)
   return ()
 }
@@ -93,7 +92,7 @@ pub effect fn expectFail<'message>(condition: bool, message: string<'message>) -
 /// }
 /// ```
 pub effect fn expectEffectToFail<'message, A, E>(computation: once Effect<A ! E>) -> ()
-  ! AssertionError<'message> {
+! AssertionError<'message> {
   let run_result = run Effect.result(move computation)
   let failed = match move run_result {
     Result<A, E>.Success { .. } => {
@@ -130,12 +129,12 @@ struct Caught {}
 ///
 /// A trap is not a typed failure, so this cannot expect one.
 pub effect fn expectEffectToFailWith<'message, S, A, E>(computation: once Effect<A ! E>) -> ()
-  ! AssertionError<'message> where S in E {
+! AssertionError<'message> where S in E {
   let narrowed = Effect.catch<S>(
     move computation,
-    effect |error: S| -> Caught {
-      return Caught {}
-    },
+    effect | error: S |->Caught {
+    return Caught {}
+  },
   )
   let outcome = run Effect.result(move narrowed)
   match move outcome {
@@ -174,7 +173,7 @@ pub effect fn expectEffectToFailWith<'message, S, A, E>(computation: once Effect
 /// }
 /// ```
 pub effect fn expectToFail<'message, A, F>(result: Result<A, F>) -> ()
-  ! AssertionError<'message> {
+! AssertionError<'message> {
   let failed = match move result {
     Result<A, F>.Success { .. } => {
       false
@@ -205,7 +204,7 @@ pub effect fn expectToFail<'message, A, F>(result: Result<A, F>) -> ()
 /// }
 /// ```
 pub effect fn expectToNotFail<'message, A, F>(result: Result<A, F>) -> ()
-  ! AssertionError<'message> {
+! AssertionError<'message> {
   let succeeded = match move result {
     Result<A, F>.Success { .. } => {
       true

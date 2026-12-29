@@ -1,8 +1,12 @@
-import silk.core.ownership { Copy }
-import silk.mem.layout { Layout }
-import silk.mem.pointer { Pointer }
-import silk.num.usize
+import std.io
+import std.panic { die }
 import lib.bytemuck.pod { PodCastError }
+import std.collections.bytes { ByteBuf }
+import std.fmt { valToBuf }
+import std.io { println }
+import std.mem.system { makeSystemAllocator }
+import std.testing { expect, expectErr, expectOk }
+import std.testing.diff
 
 /// Reinterprets `A` as `B`.
 ///
@@ -10,65 +14,57 @@ import lib.bytemuck.pod { PodCastError }
 ///
 /// - If the reference isn't aligned in the new type
 /// - If the source type and target type aren't the same size.
-pub effect fn cast<B: Copy, A: Copy>(a: A) -> B
-  ! PodCastError {
-  let input_as_ptr = Pointer.fromRef(&a)
-  if alignOf<B>() > alignOf<A>() && !(isAlignedTo(input_as_ptr, alignOf<B>())) {
-    fail PodCastError.TargetAlignmentGreaterAndInputNotAligned
-  } else if sizeOf<B>() == sizeOf<A>() {
-    unsafe {
-      let reinterpreted_ptr = Intrinsic.pointerReinterpret<*const A, *const B>(input_as_ptr)
-      let borrowed = Intrinsic.pointerBorrow<A, B>(&a, reinterpreted_ptr)
-      return borrowed.*
-    }
+pub fn cast<A, B>(a: A) -> Result<B, PodCastError> {
+  var input_as_ptr = @cast<*const A>(&a)
+  if (Type.alignOf<B>() > Type.alignOf<A>() && !(isAlignedTo(input_as_ptr, Type.alignOf<B>()))) {
+    return .Err(PodCastError.TargetAlignmentGreaterAndInputNotAligned)
+  } else if (Type.sizeOf<B>() == Type.sizeOf<A>()) {
+    var reinterpreted_ptr = @cast<*const B>(input_as_ptr)
+    var owned_value = unsafe { *(reinterpreted_ptr) }
+    return .Ok(owned_value)
   } else {
-    fail PodCastError.SizeMismatch
+    return .Err(PodCastError.SizeMismatch)
   }
 }
-
 /// Reinterprets `&'a A` as `&'a B`.
 ///
 /// ## Errors
 ///
 /// - If the reference isn't aligned in the new type
 /// - If the source type and target type aren't the same size.
-pub effect fn castRef<'a, B: Copy, A: Copy>(a: &'a A) -> &'a B
-  ! PodCastError {
-  let input_as_ptr = Pointer.fromRef(a)
-  if alignOf<B>() > alignOf<A>() && !(isAlignedTo(input_as_ptr, alignOf<B>())) {
-    fail PodCastError.TargetAlignmentGreaterAndInputNotAligned
-  } else if sizeOf<B>() == sizeOf<A>() {
+pub fn castRef<'a, A, B>(a: &'a A) -> Result<&'a B, PodCastError> {
+  var input_as_ptr = @cast<*const A>(&a)
+  if (Type.alignOf<B>() > Type.alignOf<A>() && !(isAlignedTo(input_as_ptr, Type.alignOf<B>()))) {
+    return .Err(PodCastError.TargetAlignmentGreaterAndInputNotAligned)
+  } else if (Type.sizeOf<B>() == Type.sizeOf<A>()) {
+    var reinterpreted_ptr = @cast<*const B>(input_as_ptr)
     unsafe {
-      let reinterpreted_ptr = Intrinsic.pointerReinterpret<*const A, *const B>(input_as_ptr)
-      return Intrinsic.pointerBorrow<A, B>(a, reinterpreted_ptr)
+      return .Ok(&*(reinterpreted_ptr))
     }
   } else {
-    fail PodCastError.SizeMismatch
+    return .Err(PodCastError.SizeMismatch)
   }
 }
 
-/// Reinterprets `&'a mut A` as `&'a mut B`.
-///
+/// Reinterprets ` &'a mut A ` as ` &'a mut B ` .
 /// ## Errors
-///
-/// - If the mutable reference isn't aligned in the new type
-/// - If the source type and target type aren't the same size.
-pub effect fn castMut<'a, B: Copy, A: Copy>(a: &'a mut A) -> &'a mut B
-  ! PodCastError {
-  let input_as_ptr = Pointer.fromMutRef(&mut a)
-  if alignOf<B>() > alignOf<A>() && !(isAlignedTo(input_as_ptr, alignOf<B>())) {
-    fail PodCastError.TargetAlignmentGreaterAndInputNotAligned
-  } else if sizeOf<B>() == sizeOf<A>() {
+/// -If the mutable reference isn 't aligned in the new type
+/// -If the source type and target type aren 't the same size.
+pub fn castMut<'a, A, B>(a: &'a mut A) -> Result<&'a mut B, PodCastError> {
+  var input_as_ptr = @cast<*A>(&mut a)
+  if (Type.alignOf<B>() > Type.alignOf<A>() && !(isAlignedTo(input_as_ptr, Type.alignOf<B>()))) {
+    return .Err(PodCastError.TargetAlignmentGreaterAndInputNotAligned)
+  } else if (Type.sizeOf<B>() == Type.sizeOf<A>()) {
     unsafe {
-      let reinterpreted_ptr = Intrinsic.pointerReinterpret<*mut A, *mut B>(input_as_ptr)
-      return Intrinsic.pointerBorrowMut<A, B>(a, reinterpreted_ptr)
+      var reinterpreted_ptr = @cast<*B>(input_as_ptr)
+      return .Ok(&mut *(reinterpreted_ptr))
     }
   } else {
-    fail PodCastError.SizeMismatch
+    return .Err(PodCastError.SizeMismatch)
   }
 }
 
-/// Reinterprets `&'a [A]` as `&'a [B]` over the same bytes; the output length is
+/// Reinterprets `[]const A` as `[]const B` over the same bytes; the output length is
 /// `a.length * sizeOf<A>() / sizeOf<B>()`.
 ///
 /// # Errors
@@ -80,37 +76,34 @@ pub effect fn castMut<'a, B: Copy, A: Copy>(a: &'a mut A) -> &'a mut B
 /// # Gotchas
 ///
 /// `A` only guarantees `alignOf<A>()`, so a stack `[u8; N]` may not be `B`-aligned.
-pub effect fn castSlice<'a, B: Copy, A: Copy>(a: &'a [A]) -> &'a [B]
-  ! PodCastError {
-  let input_bytes = sizeOf<A>() * a.length
-  let input_as_ptr = Pointer.fromSlice(a)
+pub fn castSlice<A, B>(a: []const A) -> Result<[]const B, PodCastError> {
+  var input_bytes = Type.sizeOf<A>() * a.len
+  var input_as_ptr = @cast<*const []A>(&a)
 
-  if alignOf<B>() > alignOf<A>() && !(isAlignedTo_Many(input_as_ptr, alignOf<B>())) {
-    fail PodCastError.TargetAlignmentGreaterAndInputNotAligned
-  } else if sizeOf<A>() == sizeOf<B>() {
+  if (Type.alignOf<B>() > Type.alignOf<A>() && !(isAlignedTo(input_as_ptr, Type.alignOf<B>()))) {
+    return .Err(PodCastError.TargetAlignmentGreaterAndInputNotAligned)
+  } else if (Type.sizeOf<A>() == Type.sizeOf<B>()) {
     unsafe {
-      let ptr = Intrinsic.pointerRequalify<?[*]const A, [*]const A>(input_as_ptr)
-      let reinterpreted_ptr = Intrinsic.pointerReinterpret<[*]const A, [*]const B>(ptr)
-      return Intrinsic.pointerBorrowMany<A, B>(a, reinterpreted_ptr, a.length)
+      var reinterpreted_ptr = @cast<*const []B>(input_as_ptr)
+      return .Ok(*(reinterpreted_ptr))
     }
-  } else if (sizeOf<B>() != 0 && input_bytes % sizeOf<B>() == 0)
-    || (sizeOf<B>() == 0 && input_bytes == 0) {
-    let new_len = if sizeOf<B>() != 0 {
-      input_bytes / sizeOf<B>()
-    } else {
-      0
-    }
+  } else if (
+    (Type.sizeOf<B>() != 0 && input_bytes % Type.sizeOf<B>() == 0)
+    || (Type.sizeOf<B>() == 0 && input_bytes == 0)
+  ) {
+    var new_len = Type.sizeOf<B>() != 0 ?
+      input_bytes / Type.sizeOf<B>()
+    : 0
     unsafe {
-      let ptr = Intrinsic.pointerRequalify<?[*]const A, [*]const A>(input_as_ptr)
-      let reinterpreted_ptr = Intrinsic.pointerReinterpret<[*]const A, [*]const B>(ptr)
-      return Intrinsic.pointerBorrowMany<A, B>(a, reinterpreted_ptr, new_len)
+      var reinterpreted_ptr = @cast<*const []B>(input_as_ptr)
+      return .Ok(*(reinterpreted_ptr))
     }
   } else {
-    fail PodCastError.OutputSliceWouldHaveSlop
+    return .Err(PodCastError.OutputSliceWouldHaveSlop)
   }
 }
 
-/// Reinterprets `&'a mut [A]` as `&'a mut [B]` over the same bytes; the output length is
+/// Reinterprets `[]A` as `[]B` over the same bytes; the output length is
 /// `a.length * sizeOf<A>() / sizeOf<B>()`.
 ///
 /// # Errors
@@ -121,64 +114,89 @@ pub effect fn castSlice<'a, B: Copy, A: Copy>(a: &'a [A]) -> &'a [B]
 ///
 /// # Gotchas
 ///
-/// `A` only guarantees `alignOf<A>()`, so a stack `[u8; N]` may not be `B`-aligned.
-pub effect fn castMutSlice<'a, B: Copy, A: Copy>(a: &'a mut [A]) -> &'a mut [B]
-  ! PodCastError {
-  let input_bytes = sizeOf<A>() * a.length
-  let input_as_ptr = Pointer.fromMutSlice(&mut a)
+/// `A` only guarantees `alignOf<A>()`, so a stack `[N]u8` may not be `B`-aligned.
+pub fn castMutSlice<A, B>(a: []A) -> Result<[]B, PodCastError> {
+  var input_bytes = Type.sizeOf<A>() * a.len
+  var input_as_ptr = @cast<*[]A>(&a)
 
-  if alignOf<B>() > alignOf<A>() && !(isAlignedTo_Many(input_as_ptr, alignOf<B>())) {
-    fail PodCastError.TargetAlignmentGreaterAndInputNotAligned
-  } else if sizeOf<A>() == sizeOf<B>() {
+  if (Type.alignOf<B>() > Type.alignOf<A>() && !(isAlignedTo(input_as_ptr, Type.alignOf<B>()))) {
+    return .Err(PodCastError.TargetAlignmentGreaterAndInputNotAligned)
+  } else if (Type.sizeOf<A>() == Type.sizeOf<B>()) {
     unsafe {
-      let ptr = Intrinsic.pointerRequalify<?[*]mut A, [*]mut A>(input_as_ptr)
-      let reinterpreted_ptr = Intrinsic.pointerReinterpret<[*]mut A, [*]mut B>(ptr)
-      return Intrinsic.pointerBorrowManyMut<A, B>(a, reinterpreted_ptr, a.length)
+      var reinterpreted_ptr = @cast<*[]B>(input_as_ptr)
+      return .Ok(*(reinterpreted_ptr))
     }
-  } else if (sizeOf<B>() != 0 && input_bytes % sizeOf<B>() == 0)
-    || (sizeOf<B>() == 0 && input_bytes == 0) {
-    let new_len = if sizeOf<B>() != 0 {
-      input_bytes / sizeOf<B>()
-    } else {
-      0
-    }
+  } else if (
+    (Type.sizeOf<B>() != 0 && input_bytes % Type.sizeOf<B>() == 0)
+    || (Type.sizeOf<B>() == 0 && input_bytes == 0)
+  ) {
+    var new_len = Type.sizeOf<B>() != 0 ?
+      input_bytes / Type.sizeOf<B>()
+    : 0
     unsafe {
-      let ptr = Intrinsic.pointerRequalify<?[*]mut A, [*]mut A>(input_as_ptr)
-      let reinterpreted_ptr = Intrinsic.pointerReinterpret<[*]mut A, [*]mut B>(ptr)
-      return Intrinsic.pointerBorrowManyMut<A, B>(a, reinterpreted_ptr, new_len)
+      var reinterpreted_ptr = @cast<*[]B>(input_as_ptr)
+      return .Ok(*(reinterpreted_ptr))
     }
   } else {
-    fail PodCastError.OutputSliceWouldHaveSlop
+    return .Err(PodCastError.OutputSliceWouldHaveSlop)
   }
 }
 
 /// Returns `true` if `ptr` is aligned to `align`.
-pub fn isAlignedTo<T>(ptr: ?*const T, align: usize) -> bool {
-  if align == 0 || (align & (align - 1)) != 0 {
-    Intrinsic.trap("alignment must be a non-zero power of two")
+pub fn isAlignedTo<T>(ptr: *const T, align: usize) -> bool {
+  if (align == 0 || (align & (align - 1)) != 0) {
+    die("alignment must be a non-zero power of two")
   }
 
-  return Pointer.address<T>(ptr) % align == 0
+  var ptr_addr = @cast<usize>(ptr)
+  return ptr_addr % align == 0
 }
 
-/// Returns `true` if `ptr` is aligned to `align`.
-///
-/// # Details
-/// Works like [`isAlignedTo`] but for a pointer to a slice.
-pub fn isAlignedTo_Many<T>(ptr: ?[*]const T, align: usize) -> bool {
-  if align == 0 || (align & (align - 1)) != 0 {
-    Intrinsic.trap("alignment must be a non-zero power of two")
-  }
-
-  return Pointer.addressMany<T>(ptr) % align == 0
+struct Check {
+  store: u32,
+  store_2: u32,
 }
 
-/// Returns number of bytes of type `T`
-pub fn sizeOf<T>() -> usize {
-  return Layout.of<T>().bytes
-}
+test "bytemuck" {
+  var alloc_ref = makeSystemAllocator().allocRef()
+  var byte_buf = ByteBuf.new(alloc_ref)
 
-/// Returns alignment of type `T`
-pub fn alignOf<T>() -> usize {
-  return Layout.of<T>().alignment
+  var will_fail = cast<u32, Check>(4)
+  expect(diff.deepEq<Result<Check, PodCastError>>(
+    &will_fail,
+    &Result<Check, PodCastError>.Err(PodCastError.SizeMismatch)
+    ), "cast failed")
+
+  var temp_u32 = 4u32
+  var will_fail = castRef<u32, Check>(&temp_u32)
+  expect(diff.deepEq<Result<&Check, PodCastError>>(
+    &will_fail,
+    &Result<&Check, PodCastError>.Err(PodCastError.SizeMismatch)
+    ), "this thing didnt fail oh")
+
+  var will_fail = castMut<u32, Check>(&mut temp_u32)
+  expect(diff.deepEq<Result<&mut Check, PodCastError>>(
+    &will_fail,
+    &Result<&mut Check, PodCastError>.Err(PodCastError.SizeMismatch)
+    ), "this thing didnt fail oh")
+
+  var temp_u32: [2]u64 = { 32u64, 33u64 }
+  var temp_slice = temp_u32[..]
+  var will_fail = castSlice<u64, u16>(temp_slice)
+  valToBuf(&mut byte_buf, &will_fail)
+  valToBuf(&mut byte_buf, &will_fail)
+  println(byte_buf.asStr())
+  byte_buf.clear()
+
+  valToBuf(&mut byte_buf, &temp_slice.len)
+  println(byte_buf.asStr())
+  byte_buf.clear()
+  valToBuf(&mut byte_buf, &expectOk(will_fail).len)
+  println(byte_buf.asStr())
+
+  var will_fail = castMutSlice<u64, i64>(temp_slice)
+  byte_buf.clear()
+  valToBuf(&mut byte_buf, &will_fail)
+  valToBuf(&mut byte_buf, &expectOk(will_fail).len)
+  println(byte_buf.asStr())
 }

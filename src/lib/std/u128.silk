@@ -12,7 +12,6 @@
 //! [`BITS`]. A right shift inserts zero bits.
 //!
 //! @category Numbers
-
 import silk.core.ownership { Copy }
 import silk.core.option { Option }
 import silk.core.order { Order, Ordering }
@@ -97,7 +96,6 @@ struct DivRem {
 //   pub fn toU128(value: u32) -> u128 { return u128 { hi: 0, lo: toU64(value) } }
 //   pub fn checkedToU128(value: u32) -> Option<u128> { return Option<u128>.some(toU128(value)) }
 //   pub fn wrappingToU128(value: u32) -> u128 { return toU128(value) }
-
 impl u128 {
   pub fn make(hi: u64, lo: u64) -> u128 {
     return u128 { hi: move hi, lo: move lo }
@@ -122,7 +120,6 @@ impl u128 {
   // ---------------------------------------------------------------------------
   // Order and comparison
   // ---------------------------------------------------------------------------
-
   /// Compares `left` and `right`. The high limb decides first, and the low limb breaks ties.
   pub fn compare(left: &Self, right: &u128) -> Ordering {
     if left.hi < right.hi {
@@ -168,7 +165,6 @@ impl u128 {
   // ---------------------------------------------------------------------------
   // Addition
   // ---------------------------------------------------------------------------
-
   /// Returns `left + right`, wrapped to the `u128` range. Use this function for
   /// deliberate modulo arithmetic.
   pub fn wrappingAdd(left: Self, right: u128) -> u128 {
@@ -211,7 +207,6 @@ impl u128 {
   // ---------------------------------------------------------------------------
   // Subtraction
   // ---------------------------------------------------------------------------
-
   /// Returns `left - right`, wrapped to the `u128` range. Use this function for
   /// deliberate modulo arithmetic.
   pub fn wrappingSubtract(left: Self, right: u128) -> u128 {
@@ -251,7 +246,6 @@ impl u128 {
   // ---------------------------------------------------------------------------
   // Multiplication
   // ---------------------------------------------------------------------------
-
   /// Returns `left * right`, wrapped to the `u128` range. Use this function for
   /// deliberate modulo arithmetic.
   pub fn wrappingMultiply(left: Self, right: u128) -> u128 {
@@ -330,7 +324,6 @@ impl u128 {
   // ---------------------------------------------------------------------------
   // Bit operations
   // ---------------------------------------------------------------------------
-
   /// Returns the bitwise OR of `left` and `right`.
   pub fn bitOr(left: Self, right: u128) -> u128 {
     return make(u64.bitOr(left.hi, right.hi), u64.bitOr(left.lo, right.lo))
@@ -424,7 +417,6 @@ impl u128 {
   // ---------------------------------------------------------------------------
   // Conversions out of u128
   // ---------------------------------------------------------------------------
-
   /// Converts `value` to `u64`. Traps if `value` is outside the `u64` range. Use
   /// this function when an out-of-range value is a program error.
   pub fn toU64(value: Self) -> u64 {
@@ -633,8 +625,8 @@ impl Into<u128> for u128 {
 impl Debug for u128 {
   /// Writes the same text as `Display`.
   effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     if U128Format.isRadixStyle(Format.style(&formatter)) {
       return run U128Format.radixDisplay(&mut formatter, self.*)
     }
@@ -645,8 +637,8 @@ impl Debug for u128 {
 impl Display for u128 {
   /// Writes the same text as `Display`.
   effect fn display(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     if U128Format.isRadixStyle(Format.style(&formatter)) {
       return run U128Format.radixDisplay(&mut formatter, self.*)
     }
@@ -657,8 +649,8 @@ impl Display for u128 {
 impl RadixDisplay for u128 {
   /// Writes the same text as `Display`.
   effect fn displayRadix(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     if U128Format.isRadixStyle(Format.style(&formatter)) {
       return run U128Format.radixDisplay(&mut formatter, self.*)
     }
@@ -691,8 +683,8 @@ impl U128Format {
   }
 
   effect fn unsignedDisplay(formatter: &mut Formatter, value: u128) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let mut digits = U128Format.emptyDigits()
     let start = U128Format.writeDecimalDigits(&mut digits, value)
     if U128Format.plainNumber(&formatter) {
@@ -719,11 +711,11 @@ impl U128Format {
     start: usize,
     digitCount: usize,
   ) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let precisionCount = U128Format.precisionZeroes(&formatter, digitCount)
     let coreWidth = U128Format.signWidth(&formatter, negative) + String.byteLength(prefix)
-      + precisionCount
+    + precisionCount
       + digitCount
     let padding = U128Format.numberPadding(&formatter, coreWidth, !Format.hasPrecision(&formatter))
     run U128Format.writeNumberStart(&mut formatter, &padding, negative)
@@ -759,15 +751,15 @@ impl U128Format {
     padding: &NumberPadding,
     negative: bool,
   ) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     run Format.writePadding(&mut formatter, padding.before)
     return run U128Format.writeSign(&mut formatter, negative)
   }
 
   effect fn writeZeroes(formatter: &mut Formatter, count: usize) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let mut remaining = count
     while 4 <= remaining {
       run Format.write(&mut formatter, b"0000")
@@ -786,8 +778,8 @@ impl U128Format {
   }
 
   effect fn writeSign(formatter: &mut Formatter, negative: bool) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     if negative {
       return run Format.write(&mut formatter, b"-")
     }
@@ -871,7 +863,7 @@ impl U128Format {
   // A decimal number with no width, precision or forced sign is its digits alone, written at once.
   fn plainNumber(formatter: &Formatter) -> bool {
     return !Format.hasWidth(&formatter) && !Format.hasPrecision(&formatter)
-      && Format.sign(formatter) == Sign.NegativeOnly
+    && Format.sign(formatter) == Sign.NegativeOnly
   }
 
   // Writes the decimal digits of `value` at the end of `digits`, two at a time, and returns the index
@@ -901,8 +893,8 @@ impl U128Format {
   }
 
   effect fn radixDisplay(formatter: &mut Formatter, value: u128) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let style = Format.style(&formatter)
     let mut shift: u64 = 4
     let mut prefix = "0x"

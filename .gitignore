@@ -1,4 +1,5 @@
 /build/
 /silk.local.toml
+/.silk-cache/
 
 shell.sh

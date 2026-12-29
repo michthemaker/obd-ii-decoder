@@ -91,15 +91,13 @@
 //   }
 // }
 import std.collections.bytes { ByteBuf }
-import std.fmt { Debug }
-import std.io { ByteBufWriter, println }
+import std.fmt { Debug, formatToBuf, writeVal, valToBuf }
+import std.io { ByteBufWriter, println, print }
 import std.mem.system { makeSystemAllocator }
-import lib.bytemuck { PodCastError }
+import std.testing { expect, expectErr, expectOk }
+import std.testing.diff
+import lib.bytemuck.internal { cast, castRef, castMut, castSlice, castMutSlice }
+import lib.bytemuck.pod { PodCastError }
+import lib.std.format
 
-pub effect fn main() -> void ! PodCastError {
-  var alloc_ref = makeSystemAllocator().allocRef()
-  var byte_buf = ByteBuf.new(alloc_ref)
-  var byte_buf_writer = ByteBufWriter.new(&mut byte_buf)
-  _ = Debug.writeDebug(&PodCastError.OutputSliceWouldHaveSlop, &mut byte_buf_writer)
-  println(byte_buf.asStr())
-}
+fn main() -> void {}

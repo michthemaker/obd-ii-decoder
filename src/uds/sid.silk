@@ -5,10 +5,8 @@
 //! ```silk
 //! let res = UDS_SERVICE_IDENTIFIER.value(UDS_SERVICE_IDENTIFIER.AccessTimingParameter) + 0x40
 //! ```
-
-pub enum(u8) UDS_SERVICE_IDENTIFIER {
+pub enum(u8)UDS_SERVICE_IDENTIFIER {
   // Diagnostic and Communications Management
-
   /// Control which UDS services are available
   DiagnosticSessionControl = 0x10,
   /// Reset the ECU (hard reset, key off, soft reset)
@@ -33,7 +31,6 @@ pub enum(u8) UDS_SERVICE_IDENTIFIER {
   LinkControl = 0x87,
 
   // Data Transmission
-
   /// Read data from targeted ECU (e.g. VIN, sensor data values)
   ReadDataByIdentifier = 0x22,
   /// Read data from physical memory
@@ -50,24 +47,20 @@ pub enum(u8) UDS_SERVICE_IDENTIFIER {
   WriteMemoryByAddress = 0x3D,
 
   // Diagnostic Trouble Codes (DTCs)
-
   /// Delete stored DTCs
   ClearDiagnosticInformation = 0x14,
   /// Read stored DTCs, as well as related information
   ReadDTCInformation = 0x19,
 
   // Input/Output Control
-
   /// Gain control over ECU analog/digital inputs/outputs
   InputOutputControlByIdentifier = 0x2F,
 
   // Routine Control
-
   /// Initiate/stop routines (e.g. self-testing, erasing of flash memory)
   RoutineControl = 0x31,
 
   // Upload/Download
-
   /// Start request to add software/data to ECU (including location/size)
   RequestDownload = 0x34,
   /// Start request to read software/data from ECU (including location/size)

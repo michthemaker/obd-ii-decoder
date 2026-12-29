@@ -36,13 +36,13 @@ pub extern "C" struct bdaddr_t {
 
 pub const BDADDR_ANY: bdaddr_t = bdaddr_t { b: [0, 0, 0, 0, 0, 0] }
 
-pub unsafe extern "C" fn str2ba(text: ?[*]const u8, addr: *mut bdaddr_t) -> i32
+pub unsafe extern "C" fn str2ba(text: ? [*]const u8, addr : *mut bdaddr_t) -> i32
 
 /// Parse a bluetooth device address into a string,
 /// # Details
 ///
 /// `text` should be a pointer to exactly a `[u8; 18]`.
 /// You can then create a String from it using `String.fromUtf8Unchecked`
-pub unsafe extern "C" fn ba2str(addr: ?*const bdaddr_t, text: [*]mut u8) -> i32
+pub unsafe extern "C" fn ba2str(addr: ? *const bdaddr_t, text : [*]mut u8) -> i32
 
 pub unsafe extern "C" fn bt_free(ptr: *mut c_void) -> c_void

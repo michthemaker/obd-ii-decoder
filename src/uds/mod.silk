@@ -13,7 +13,6 @@ pub import uds.sid {
 pub struct UDSRequest {}
 
 // uds is a communication protocol that is used in automotive electronic control unit to enable diagnostics, firmware updates, and routine testing
-
 impl UDSRequest {
   /// # Details
   /// calls UDS_SERVICE.DiagnosticSessionControl

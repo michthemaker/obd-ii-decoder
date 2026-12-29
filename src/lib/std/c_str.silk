@@ -254,8 +254,8 @@ impl Clone for CString {
 
 impl Debug for CString {
   effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let string = unsafe String.fromUtf8Unchecked(self.inner.asSlice())
     return run Format.format("{}", &.(string))
   }
@@ -263,8 +263,8 @@ impl Debug for CString {
 
 impl Display for CString {
   effect fn display(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let string = unsafe String.fromUtf8Unchecked(self.inner.asSlice())
     return run Format.format("{}", &.(string))
   }
@@ -435,7 +435,7 @@ impl<'a> CStr<'a> {
   }
 
   pub effect fn toCString(self: Self) -> CString
-    ! PodCastError | NulError {
+  ! PodCastError | NulError {
     unsafe {
       let chars = move self.inner
       let bytes = run bytemuck.castSlice<u8>(move chars)
@@ -503,8 +503,8 @@ impl<'a> Clone for CStr<'a> {
 
 impl<'a> Debug for CStr<'a> {
   effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let result = run Effect.result(bytemuck.castSlice<u8>(self.inner))
 
     match move result {
@@ -521,8 +521,8 @@ impl<'a> Debug for CStr<'a> {
 
 impl<'a> Display for CStr<'a> {
   effect fn display(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     run self.debug(&mut formatter)
   }
 }
@@ -575,8 +575,8 @@ impl Clone for NulError {
 
 impl Debug for NulError {
   effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let string = unsafe String.fromUtf8Unchecked(self.original_bytes.asSlice())
     return run Format.format("NulError({}, {})", &.(self.index, string))
   }
@@ -584,8 +584,8 @@ impl Debug for NulError {
 
 impl Display for NulError {
   effect fn display(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     return run Format.format("nul byte found in provided data at position: {}", &.(self.index))
   }
 }

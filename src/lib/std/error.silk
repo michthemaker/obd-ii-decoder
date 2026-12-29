@@ -13,8 +13,8 @@ impl Error {
 
 impl Debug for Error {
   effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     run Format.format("Error({})", &.(self.message))
   }
 }

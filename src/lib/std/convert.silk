@@ -5,7 +5,6 @@
 //! with [`from`], or with `.into<U>()` on an owned value after adding the one-line [`Into`] impl.
 //!
 //! @category Core
-
 import silk.collections.list { List }
 import silk.collections.hash_map { HashMap }
 import silk.collections.hash_set { HashSet }

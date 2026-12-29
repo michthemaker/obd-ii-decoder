@@ -5,7 +5,6 @@
 //! transparent black for a pixel. Generic code can then create one with [`Default.default`].
 //!
 //! @category Core
-
 /// A type that can create its own default value.
 ///
 /// # Details
@@ -45,7 +44,7 @@
 /// reasonable defaults (`origin`, `opaque`).
 pub interface Make {
   /// Returns the default value of `Self`.
-  fn make() -> Self
+  fn make(self: *const Self) -> Self
 }
 
 /// The owner type of [`Default.default`]. It has no fields and is never constructed.
@@ -58,8 +57,7 @@ impl Default {
   ///
   /// For generic code that knows only that `T` implements [`Make`]. Where the type is known,
   /// `Make.make()` gives the same result.
-  pub fn default<T: Make>() -> T {
-    // The return type selects the implementation; `T.make()` is not accepted here.
+  pub fn make<T: Make>() -> T {
     return Make.make()
   }
 }

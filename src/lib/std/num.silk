@@ -688,7 +688,6 @@ impl NumCast<f64> for u64 {
 }
 
 // ---- u128 ----
-
 impl NumCast<i8> for u128 {
   fn cast(self: Self) -> i8 {
     return num.cast<i8>(self.toU64())

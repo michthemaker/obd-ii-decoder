@@ -73,7 +73,6 @@ impl Make for ifreq {
 }
 
 // members of ifr_ifru, each padded out to 24 bytes
-
 /// also ifru_dstaddr, ifru_broadaddr, ifru_netmask, ifru_hwaddr
 pub extern "C" struct ifru_addr {
   pub addr: sockaddr,
@@ -84,7 +83,7 @@ impl Copy for ifru_addr {}
 
 impl ifru_addr {
   pub effect fn toRaw(self: Self) -> ifr_ifru
-    ! bytemuck.PodCastError {
+  ! bytemuck.PodCastError {
     let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
     return move raw_bytes
   }
@@ -99,7 +98,7 @@ impl Copy for ifru_flags {}
 
 impl ifru_flags {
   pub effect fn toRaw(self: Self) -> ifr_ifru
-    ! bytemuck.PodCastError {
+  ! bytemuck.PodCastError {
     let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
     return move raw_bytes
   }
@@ -115,7 +114,7 @@ impl Copy for ifru_ivalue {}
 
 impl ifru_ivalue {
   pub effect fn toRaw(self: Self) -> ifr_ifru
-    ! bytemuck.PodCastError {
+  ! bytemuck.PodCastError {
     let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
     return move raw_bytes
   }
@@ -129,7 +128,7 @@ impl Copy for ifru_map {}
 
 impl ifru_map {
   pub effect fn toRaw(self: Self) -> ifr_ifru
-    ! bytemuck.PodCastError {
+  ! bytemuck.PodCastError {
     let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
     return move raw_bytes
   }
@@ -145,7 +144,7 @@ impl Copy for ifru_slave {}
 
 impl ifru_slave {
   pub effect fn toRaw(self: Self) -> ifr_ifru
-    ! bytemuck.PodCastError {
+  ! bytemuck.PodCastError {
     let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
     return move raw_bytes
   }

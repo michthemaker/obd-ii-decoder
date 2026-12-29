@@ -97,7 +97,6 @@ impl Clone for char {
 }
 
 // Shared borrows: cloning a reference copies the reference
-
 impl<'text> Clone for string<'text> {
   fn clone(self: &Self) -> Self {
     return self.*
@@ -112,9 +111,7 @@ impl<'a, T: Clone> Clone for &'a [T] {
 
 // NOTE: no impl for &'a mut [T]. Rust doesn't have one either:
 // a clone would create two live mutable borrows.
-
 // Owned types: allocate and copy
-
 impl<T: Clone> Clone for List<T> {
   fn clone(self: &Self) -> Self {
     let items = self.asSlice() // assumed API
@@ -124,7 +121,7 @@ impl<T: Clone> Clone for List<T> {
     let mut i: usize = 0
     while i < items.length {
       drop run (Effect.result(list.append(clone(&items[i])))) // assumed API
-        |> Effect.provideMut(&mut allocator)
+      |> Effect.provideMut(&mut allocator)
       i = i + 1
     }
     return move list

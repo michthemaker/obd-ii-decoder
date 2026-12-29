@@ -70,8 +70,8 @@ impl Copy for can_addr_tp {}
 
 impl can_addr_tp {
   pub effect fn toRaw(self: Self) -> [u64; 2]
-    ! bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast<[u64; 2]>(self)
+  !bytemuck.PodCastError {
+    let raw_bytes = run bytemuck.cast < [u64; 2]> (self)
     return move raw_bytes
   }
 }
@@ -88,8 +88,8 @@ impl Copy for can_addr_j1939 {}
 
 impl can_addr_j1939 {
   pub effect fn toRaw(self: Self) -> [u64; 2]
-    ! bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast<[u64; 2]>(self)
+  !bytemuck.PodCastError {
+    let raw_bytes = run bytemuck.cast < [u64; 2]> (self)
     return move raw_bytes
   }
 }

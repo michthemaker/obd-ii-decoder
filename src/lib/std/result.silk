@@ -12,8 +12,8 @@ pub struct UnwrapError {
 
 impl Debug for UnwrapError {
   effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-    ! WriterError
-    ? &mut Writer {
+  ! WriterError
+  ? &mut Writer {
     let error = self.error.view()
     return run Format.format(
       "UnwrapError(\n  message: {:?}\n  error: {}\n)",
@@ -23,7 +23,7 @@ impl Debug for UnwrapError {
 }
 
 pub effect fn unwrap<A, F: Debug>(self: Result<A, F>) -> A
-  ! UnwrapError {
+! UnwrapError {
   match move self {
     Result<A, F>.Success { value } => {
       return move value

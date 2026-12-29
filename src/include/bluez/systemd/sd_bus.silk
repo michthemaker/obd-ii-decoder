@@ -16,8 +16,8 @@ pub unsafe extern "C" fn sd_bus_call_method(
   adapter_interface: *const ffi.c_char, // "org.bluez.Adapter1"
   member: *const ffi.c_char, // "StartDiscovery" or "StopDiscovery"
   reterr_error: *mut sd_bus_error,
-  ret_reply: ?*mut *mut sd_bus_message,
-  types: ?*const ffi.c_char, // "" for no arguments
+  ret_reply: ? *mut *mut sd_bus_message,
+  types : ? *const ffi.c_char, // "" for no arguments
   ...
 ) -> ffi.c_int
 
@@ -32,8 +32,8 @@ pub unsafe extern "C" fn sd_bus_error_free(m: *mut sd_bus_error) -> ffi.c_void
 pub unsafe extern "C" fn sd_bus_get_property_string(
   bus: *mut sd_bus,
   destination: *const ffi.c_char,
-  adapter_path: ?*const ffi.c_char,
-  adapter_interface: *const ffi.c_char,
+  adapter_path: ? *const ffi.c_char,
+  adapter_interface : *const ffi.c_char,
   member: *const ffi.c_char,
   reterr_error: *mut sd_bus_error,
   ret: *mut *mut ffi.c_char,
@@ -56,19 +56,19 @@ pub unsafe extern "C" fn sd_bus_message_exit_container(m: *mut sd_bus_message) -
 @deferredCallbacks("callback")
 pub unsafe extern "C" fn sd_bus_match_signal(
   bus: *mut sd_bus,
-  ret: ?*mut *mut sd_bus_slot,
-  sender: ?*const ffi.c_char,
-  adapter_path: ?*const ffi.c_char,
-  adapter_interface: *const ffi.c_char,
+  ret: ? *mut *mut sd_bus_slot,
+  sender : ? *const ffi.c_char,
+  adapter_path : ? *const ffi.c_char,
+  adapter_interface : *const ffi.c_char,
   member: *const ffi.c_char,
   callback: sd_bus_message_handler_t,
-  userdata: ?*mut ffi.c_void,
+  userdata: ? *mut ffi.c_void,
 ) -> ffi.c_int
 
 @invokesDeferredCallbacks
 pub unsafe extern "C" fn sd_bus_process(
   bus: *mut sd_bus,
-  ret: ?*mut *mut sd_bus_message,
+  ret: ? *mut *mut sd_bus_message,
 ) -> ffi.c_int
 
 pub unsafe extern "C" fn sd_bus_wait(bus: *mut sd_bus, timeout_usec: ffi.c_ulong) -> ffi.c_int

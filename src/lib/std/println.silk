@@ -29,7 +29,7 @@ pub fn println<Args>(static template: string<'static>, args: &Args) -> () {
     match move result {
       Result<Arc<StdoutLogger>, OutOfMemoryError>.Success { value: logger } => {
         run Logger.log(LogLevel.Info, StaticText.concat(template, "\n"), args)
-          |> Effect.provideAmbient<Logger>(&logger)
+        |> Effect.provideAmbient<Logger>(&logger)
       }
       Result<Arc<StdoutLogger>, OutOfMemoryError>.Failure { .. } => {}
     }
@@ -62,7 +62,7 @@ pub fn eprintln<Args>(static template: string<'static>, args: &Args) -> () {
     match move result {
       Result<Arc<StderrLogger>, OutOfMemoryError>.Success { value: logger } => {
         run Logger.log(LogLevel.Error, StaticText.concat(template, "\n"), args)
-          |> Effect.provideAmbient<Logger>(&logger)
+        |> Effect.provideAmbient<Logger>(&logger)
       }
       Result<Arc<StderrLogger>, OutOfMemoryError>.Failure { .. } => {}
     }
@@ -95,7 +95,7 @@ pub fn wprintln<Args>(static template: string<'static>, args: &Args) -> () {
     match move result {
       Result<Arc<StderrLogger>, OutOfMemoryError>.Success { value: logger } => {
         run Logger.log(LogLevel.Warning, StaticText.concat(template, "\n"), args)
-          |> Effect.provideAmbient<Logger>(&logger)
+        |> Effect.provideAmbient<Logger>(&logger)
       }
       Result<Arc<StderrLogger>, OutOfMemoryError>.Failure { .. } => {}
     }
