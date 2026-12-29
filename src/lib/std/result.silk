@@ -1,37 +1,45 @@
-import silk.core.result { Result }
-import silk.text.format { Debug, Formatter, Format }
-import silk.io.writer { WriterError, Writer }
-import lib.std.format { format }
-import silk.core.effect { Effect }
-import silk.text.string { String }
+//! Additional Combinators for Result<T, E>
+import std.collections.bytes { ByteBuf }
+import std.fmt { valToBuf }
+import std.io { ByteBufWriter }
+import std.io
+import std.mem.system { makeSystemAllocator }
+import std.panic { die }
+import std.testing.diff
 
-pub struct UnwrapError {
-  message: string<'static>,
-  error: String,
-}
+pub fn unwrap<T, E>(res: Result<T, E>) -> T {
+  match res {
+    .Ok(v) => { return v },
+    .Err(e) => {
+      var alloc_ref = makeSystemAllocator().allocRef()
+      var byte_buf = ByteBuf.new(alloc_ref)
+      var writer = ByteBufWriter.new(&mut byte_buf)
 
-impl Debug for UnwrapError {
-  effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
-    let error = self.error.view()
-    return run Format.format(
-      "UnwrapError(\n  message: {:?}\n  error: {}\n)",
-      &.(self.message, move error),
-    )
+      {
+        io.writeStr(&mut writer, "called unwrap on an Err: ")
+        var this_error = Result<T, E>.Err(e)
+        diff.writeValue(&mut writer, &this_error)
+      }
+
+      die(byte_buf.asStr())
+    }
   }
 }
 
-pub effect fn unwrap<A, F: Debug>(self: Result<A, F>) -> A
-! UnwrapError {
-  match move self {
-    Result<A, F>.Success { value } => {
-      return move value
+pub fn expectOk<T, E>(res: Result<T, E>, msg: str) -> T {
+  match res {
+    .Ok(v) => { return v },
+    .Err(_) => {
+      die(msg)
     }
-    Result<A, F>.Failure { error } => {
-      let result = run Effect.result(format("{:?}", &.(move error)))
-      let formatted_error = result.unwrapOr(String.make())
-      fail UnwrapError { message: "called unwrap on a Failure", error: move formatted_error }
-    }
+  }
+}
+
+pub fn expectErr<T, E>(res: Result<T, E>, msg: str) -> E {
+  match res {
+    .Ok(_) => {
+      die(msg)
+    },
+    .Err(e) => { return e }
   }
 }
