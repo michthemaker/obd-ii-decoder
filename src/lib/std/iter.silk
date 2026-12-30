@@ -1,22 +1,16 @@
-/// One step of a range: either the next index or the end.
-pub union Step {
-  Index { pub i: usize },
-  Done,
-}
-
 pub struct Range {
   cursor: usize,
   end: usize
 }
 
 impl Range {
-  pub fn next(self: &mut Self) -> Step {
-    if self.cursor >= self.end {
-      return Step.Done
+  pub fn next(self: &mut Self) -> Option<usize> {
+    if (self.cursor >= self.end) {
+      return .None
     }
-    let i = self.cursor
+    var i = self.cursor
     self.cursor = self.cursor + 1
-    return Step.Index { i: i }
+    return .Some(i)
   }
 }
 

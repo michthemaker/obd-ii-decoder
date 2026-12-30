@@ -1,20 +1,20 @@
-import silk.text.format { Debug, Formatter, Format }
-import silk.io.writer { WriterError, Writer }
+import std.fmt { Debug, writeVal }
+import std.io.error { IoError }
+import std.io.writer as io_writer
 
 pub struct Error {
-  message: string<'static>
+  message: str<'static>
 }
 
 impl Error {
-  pub fn new(message: string<'static>) -> Error {
-    return Error { message: move message }
+  pub fn new(message: str<'static>) -> Error {
+    return Error { message }
   }
 }
 
 impl Debug for Error {
-  effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
-    run Format.format("Error({})", &.(self.message))
+  fn writeDebug(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError>
+  {
+    return writeVal(w, self)
   }
 }

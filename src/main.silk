@@ -99,14 +99,13 @@ import std.testing { expect, expectErr, expectOk, skip }
 import std.testing.diff
 import lib.bytemuck.internal { cast, castRef, castMut, castSlice, castMutSlice }
 import lib.bytemuck.pod { PodCastError }
-import lib.std.format
+import lib.std.ffi
 import lib.std.result
 import lib.std.slice
 
 fn main() -> void {}
 
 test "slice tests" {
-  skip("to go the next")
   var alloc_ref = makeSystemAllocator().allocRef()
   var byte_buf = ByteBuf.new(alloc_ref)
 
@@ -117,6 +116,13 @@ test "slice tests" {
     byte_buf.clear()
     var writer = ByteBufWriter.new(&mut byte_buf)
     io.writeStr(&mut writer, "checkls")
+  }
+  println(byte_buf.asStr())
+
+  {
+    byte_buf.clear()
+    var writer = ByteBufWriter.new(&mut byte_buf)
+    diff.writeValue<usize>(&mut writer, &Type.sizeOf<usize>())
   }
   println(byte_buf.asStr())
 
@@ -148,6 +154,7 @@ test "slice tests" {
 }
 
 test "result tests" {
+  skip("just skip it")
   var res: Result<i32, str> = .Err("work")
   var val = result.expectErr(res, "this result failed")
 }

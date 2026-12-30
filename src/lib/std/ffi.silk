@@ -1,7 +1,3 @@
-import silk.core.target { Target, OperatingSystem, Arch }
-import silk.core.target
-pub import lib.std.c_str { IntoByteList, CString, CStr, NulError }
-
 // Fixed-width C types
 pub type c_schar = i8
 
@@ -15,8 +11,7 @@ pub type c_int = i32
 
 pub type c_uint = u32
 
-static if (target.pointerBits == 32)
-  || target.pointerBits == 64 && Target.operatingSystem() == OperatingSystem.Windows {
+static if (Type.sizeOf<usize>() * 8 == 32 || (Type.sizeOf<usize>() * 8 == 64 && Target.os == TargetOs.Windows)) {
   /// 32-bit signed on all 32-bit targets and 64-bit Windows
   pub type c_long = i32
 
@@ -49,11 +44,11 @@ pub type c_size_t = usize
 /// so declare C bool parameters and results with this instead.
 pub type c_bool = u8
 
-static if (Target.arch() == Arch.Aarch64) && Target.operatingSystem() != OperatingSystem.Windows
-  && Target.operatingSystem() != OperatingSystem.Darwin {
+static if ((Target.arch == TargetArch.Aarch64) && Target.os != TargetOs.Windows
+  && Target.os != TargetOs.Darwin) {
   /// char is unsigned (u8) on ARM/AArch64 Linux, Android, and WebAssembly;
   pub type c_char = u8
-} else static if Target.arch() == Arch.Wasm32 || Target.arch() == Arch.Wasm64 {
+} else static if (Target.arch == TargetArch.Wasm32 || Target.arch == TargetArch.Wasm64) {
   /// char is unsigned (u8) on ARM/AArch64 Linux, Android, and WebAssembly;
   pub type c_char = u8
 } else {
@@ -61,9 +56,9 @@ static if (Target.arch() == Arch.Aarch64) && Target.operatingSystem() != Operati
   pub type c_char = i8
 }
 
-pub type c_void = ()
+pub type c_void = void
 
-/// Generic struct to construct pointers cast to `*mut c_void` for C callbacks
+/// Generic struct to construct pointers cast to `*c_void` for C callbacks
 pub struct State<T> {
   pub data: T
 }

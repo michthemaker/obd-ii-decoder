@@ -1,3 +1,3 @@
 [package]
 name = "obd_ii_decoder"
-silk = "0.1.0-dev.13309+ge25b5613ef73"
+silk = "0.1.0-dev.13346+ga616b0f78c06"
