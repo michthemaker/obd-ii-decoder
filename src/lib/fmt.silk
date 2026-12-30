@@ -1,4 +1,5 @@
 import std.collections.bytes { ByteBuf }
+import std.fmt { Debug, Display }
 import std.io as io { ByteBufWriter, IoError }
 import std.io.sink as io_writer
 import std.mem.system
@@ -36,23 +37,29 @@ pub fn writeTemplate<T>(w: &mut dyn io_writer.Writer, template: str, args: &T) -
       if (i > segStart) {
         try io_writer.writeAll(w, template[segStart..i])
       }
+      // handle double braces `{{b}}` -> `{b}`
       if (i + 1 < template.len && template[i + 1] == '{') {
         try io_writer.writeByte(w, '{')
         i = i + 2
         segStart = i
         continue
       }
+      // loop until we see the full name of the name (current implementation)
+      // but what I want is after we see the { and it is not a double brace (handled above) we then check :?name as in {:?a} to map to Debug.writeDebug below (hardcoded to test it, it works below for only Debug traits, I will define my own traits soon and ditch std.fmt's own.)
+      // then {name} as in {:a} maps to Display and then {a} just does the commented out diff.writeValue that does for any type of value (that one doesn't pretty print certain values the way I want so that is why I took up this)
       var nameStart = i + 1
       var j = nameStart
       while (j < template.len && template[j] != '}') {
         j = j + 1
       }
       if (j < template.len) {
+        // the goal here is
         var key = template[nameStart..j]
         var matched = false
         static for (f in Type.fields<T>()) {
           if (!matched && key == f.name) {
-            diff.writeValue(w, &Type.field(args, f))
+            Debug.writeDebug(&Type.field(args, f), w)
+            // diff.writeValue(w, &Type.field(args, f))
             matched = true
           }
         }
