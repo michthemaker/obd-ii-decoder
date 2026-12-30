@@ -1,10 +1,11 @@
 import std.collections.bytes { ByteBuf }
+import std.collections.slice
 import std.io { ByteBufWriter }
 import std.io
 import std.mem.system
 import std.panic { die }
 import std.testing.diff
-import lib.format { Formatter }
+import lib.fmt as fmt { Arg1 }
 
 /// Forms a slice from a pointer and a length.
 ///
@@ -49,40 +50,21 @@ pub fn copyFromSlice<T>(dest: []T, src: []const T) -> void {
 }
 
 test "tests on slices" {
-  var f = Formatter.make()
-
   var arr: [8]u128 = { 0, 1, 39, 38, 222, 39, 92, 92 }
   var slice_from_arr: []u128 = arr[..4]
-
-  {
-    f.clear()
-    var w = f.writer()
-    io.writeStr(&mut w, "checkls")
-  }
-  io.println(f.get().asStr())
-
-  {
-    f.clear()
-    var w = f.writer()
-    diff.writeValue<usize>(&mut w, &Type.sizeOf<usize>())
-  }
-  io.println(f.get().asStr())
-
   var slice_ptr = @cast<*[]u128>(&slice_from_arr)
 
-  {
-    f.clear()
-    var w = f.writer()
-    diff.writeValue(&mut w, &slice_ptr)
-  }
-  io.println(f.get().asStr())
+  fmt.println(
+    "size is: {a}",
+    &Arg1<&[u128]> { a: slice_from_arr }
+  )
 
   var built_again = unsafe { fromRawPartsMut(slice_ptr, 4) }
 
-  {
-    f.clear()
-    var w = f.writer()
-    diff.writeValue(&mut w, &built_again)
-  }
-  io.println(f.get().asStr())
+  // {
+  //   f.clear()
+  //   var w = f.writer()
+  //   diff.writeValue(&mut w, &built_again)
+  // }
+  // io.println(f.get().asStr())
 }

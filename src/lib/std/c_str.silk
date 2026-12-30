@@ -1,11 +1,9 @@
 import std.collections.bytes { ByteBuf }
 import std.collections.vec { Vec }
 import std.fmt { Debug, Display, writeVal }
-import std.fmt
-import std.io { println }
+import std.io { println, ByteBufWriter }
 import std.io.error { IoError }
-import std.io.writer as io_writer
-import std.io.writer { ByteBufWriter }
+import std.io
 import std.mem.system
 import std.panic { die }
 import std.testing.diff
@@ -13,7 +11,8 @@ import lib.std.default { Make }
 import lib.memchr
 import lib.std.ffi
 import lib.bytemuck
-import lib.format { Formatter }
+import lib.fmt
+import lib.fmt { format, Arg2, Arg1, writeTemplate }
 import lib.std.slice
 import lib.std.clone { Clone, clone }
 import lib.std.result
@@ -253,14 +252,14 @@ impl Make for CString {
 //   }
 // }
 impl Debug for CString {
-  fn writeDebug(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+  fn writeDebug(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
     var bytes = self.inner.asSlice()
-    return io_writer.writeStr(w, bytes)
+    return io.writeStr(w, bytes)
   }
 }
 
 impl Display for CString {
-  fn writeDisplay(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+  fn writeDisplay(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
     return Debug.writeDebug(self, w)
   }
 }
@@ -431,16 +430,16 @@ impl<'a> CStr<'a> {
 //   }
 // }
 impl<'a> Debug for CStr<'a> {
-  fn writeDebug(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+  fn writeDebug(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
     var bytes = result.unwrap(
       bytemuck.castSlice<ffi.c_char, u8>(self.inner)
     )
-    return io_writer.writeStr(w, bytes)
+    return io.writeStr(w, bytes)
   }
 }
 
 impl<'a> Display for CStr<'a> {
-  fn writeDisplay(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+  fn writeDisplay(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
     return Debug.writeDebug(self, w)
   }
 }
@@ -488,19 +487,22 @@ impl Clone for NulError {
 }
 
 impl Debug for NulError {
-  fn writeDebug(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
-    try io_writer.writeStr(w, "NulError(")
-    fmt.writeVal(w, &self.index)
-    try io_writer.writeStr(w, ", ")
-    try io_writer.writeStr(w, self.original_bytes.asSlice())
-    return io_writer.writeStr(w, ")")
+  fn writeDebug(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
+    return writeTemplate(
+      w,
+      "NulError({a}, {b})",
+      &Arg2<usize, &[u8]> { a: self.index, b: self.original_bytes.asSlice() }
+    )
   }
 }
 
 impl Display for NulError {
-  fn writeDisplay(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
-    try io_writer.writeStr(w, "nul byte found in provided data at position: ")
-    return fmt.writeVal(w, &self.index)
+  fn writeDisplay(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
+    return writeTemplate(
+      w,
+      "nul byte found in provided data at position: {a}",
+      &Arg1<usize> { a: self.index }
+    )
   }
 }
 

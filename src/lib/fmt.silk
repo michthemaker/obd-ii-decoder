@@ -1,0 +1,112 @@
+import std.collections.bytes { ByteBuf }
+import std.io as io { ByteBufWriter, IoError }
+import std.io.sink as io_writer
+import std.mem.system
+import std.panic { die }
+import std.testing.diff
+
+pub struct Arg1<a> {
+  pub a: a
+}
+
+pub struct Arg2<a, b> {
+  pub a: a,
+  pub b: b
+}
+
+pub struct Arg3<a, b, c> {
+  pub a: a,
+  pub b: b,
+  pub c: c
+}
+
+/// Better implementation of std.fmt.writeTemplate<T>.
+///
+/// # Details
+/// This uses diff.writeValue which covers more silk values
+pub fn writeTemplate<T>(w: &mut dyn io_writer.Writer, template: str, args: &T) -> Result<bool, io_writer.IoError> {
+  static if (!Type.isStruct<T>()) {
+    @compileError("fmt.writeTemplate<T> requires a struct type")
+  }
+  var segStart: usize = 0
+  var i: usize = 0
+  while (i < template.len) {
+    var c = template[i]
+    if (c == '{') {
+      if (i > segStart) {
+        try io_writer.writeAll(w, template[segStart..i])
+      }
+      if (i + 1 < template.len && template[i + 1] == '{') {
+        try io_writer.writeByte(w, '{')
+        i = i + 2
+        segStart = i
+        continue
+      }
+      var nameStart = i + 1
+      var j = nameStart
+      while (j < template.len && template[j] != '}') {
+        j = j + 1
+      }
+      if (j < template.len) {
+        var key = template[nameStart..j]
+        var matched = false
+        static for (f in Type.fields<T>()) {
+          if (!matched && key == f.name) {
+            diff.writeValue(w, &Type.field(args, f))
+            matched = true
+          }
+        }
+        if (!matched) {
+          try io_writer.writeAll(w, template[i..(j + 1)])
+        }
+        i = j + 1
+        segStart = i
+        continue
+      }
+      try io_writer.writeAll(w, template[i..template.len])
+      segStart = template.len
+      break
+    }
+    if (c == '}' && i + 1 < template.len && template[i + 1] == '}') {
+      if (i > segStart) {
+        try io_writer.writeAll(w, template[segStart..i])
+      }
+      try io_writer.writeByte(w, '}')
+      i = i + 2
+      segStart = i
+      continue
+    }
+    i = i + 1
+  }
+  if (segStart < template.len) {
+    try io_writer.writeAll(w, template[segStart..template.len])
+  }
+  return .Ok(true)
+}
+
+pub fn format<T>(template: str, args: &T) -> ByteBuf {
+  static if (!Type.isStruct<T>()) {
+    @compileError("Format.format<T> requires a struct type")
+  }
+  var a = system.makeSystemAllocator().allocRef()
+  var bbuf = ByteBuf.new(a)
+  var w = ByteBufWriter.new(&mut bbuf)
+
+  match writeTemplate(&mut w, template, args) {
+    .Ok(_) => {
+      return bbuf
+    },
+    .Err(_) => {
+      die("Couldn't write to buffer")
+    }
+  }
+}
+
+pub fn println<T>(template: str, args: &T) {
+  var buf = format<T>(
+    template,
+    args
+  )
+  io.println(buf.asStr())
+  drop(buf)
+}
