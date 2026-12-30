@@ -1,3 +1,11 @@
+import std.collections.bytes { ByteBuf }
+import std.io { ByteBufWriter }
+import std.io
+import std.mem.system
+import std.panic { die }
+import std.testing.diff
+import lib.format { Formatter }
+
 /// Forms a slice from a pointer and a length.
 ///
 /// The `length` argument is the number of **elements**.
@@ -15,4 +23,66 @@ pub unsafe fn fromRawPartsMut<T>(
 ) -> []T {
   var derefed = *(data)
   return derefed[0..length]
+}
+
+/// Rust's copy_from_slice method.
+///
+/// Uses @memcpy to copy bytes fast
+pub fn copyFromSlice<T>(dest: []T, src: []const T) -> void {
+  if (dest.len != src.len) {
+    var alloc_ref = system.makeSystemAllocator().allocRef()
+    var byte_buf = ByteBuf.new(alloc_ref)
+    var writer = ByteBufWriter.new(&mut byte_buf)
+
+    {
+      io.writeStr(&mut writer, "source slice length (")
+      diff.writeValue<usize>(&mut writer, &src.len)
+      io.writeStr(&mut writer, ") does not match destination slice length (")
+      diff.writeValue<usize>(&mut writer, &dest.len)
+      io.writeStr(&mut writer, ")")
+    }
+    die(byte_buf.asStr())
+  }
+  unsafe {
+    @memcpy(dest.ptr, src.ptr, dest.len)
+  }
+}
+
+test "tests on slices" {
+  var f = Formatter.make()
+
+  var arr: [8]u128 = { 0, 1, 39, 38, 222, 39, 92, 92 }
+  var slice_from_arr: []u128 = arr[..4]
+
+  {
+    f.clear()
+    var w = f.writer()
+    io.writeStr(&mut w, "checkls")
+  }
+  io.println(f.get().asStr())
+
+  {
+    f.clear()
+    var w = f.writer()
+    diff.writeValue<usize>(&mut w, &Type.sizeOf<usize>())
+  }
+  io.println(f.get().asStr())
+
+  var slice_ptr = @cast<*[]u128>(&slice_from_arr)
+
+  {
+    f.clear()
+    var w = f.writer()
+    diff.writeValue(&mut w, &slice_ptr)
+  }
+  io.println(f.get().asStr())
+
+  var built_again = unsafe { fromRawPartsMut(slice_ptr, 4) }
+
+  {
+    f.clear()
+    var w = f.writer()
+    diff.writeValue(&mut w, &built_again)
+  }
+  io.println(f.get().asStr())
 }

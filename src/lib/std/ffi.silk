@@ -1,4 +1,4 @@
-// Fixed-width C types
+//! C-interop portable types
 pub type c_schar = i8
 
 pub type c_uchar = u8

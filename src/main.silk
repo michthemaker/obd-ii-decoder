@@ -99,62 +99,9 @@ import std.testing { expect, expectErr, expectOk, skip }
 import std.testing.diff
 import lib.bytemuck.internal { cast, castRef, castMut, castSlice, castMutSlice }
 import lib.bytemuck.pod { PodCastError }
+import lib.std.c_str { CString }
 import lib.std.ffi
 import lib.std.result
 import lib.std.slice
 
 fn main() -> void {}
-
-test "slice tests" {
-  var alloc_ref = makeSystemAllocator().allocRef()
-  var byte_buf = ByteBuf.new(alloc_ref)
-
-  var arr: [8]u128 = { 0, 1, 39, 38, 222, 39, 92, 92 }
-  var slice_from_arr: []u128 = arr[..4]
-
-  {
-    byte_buf.clear()
-    var writer = ByteBufWriter.new(&mut byte_buf)
-    io.writeStr(&mut writer, "checkls")
-  }
-  println(byte_buf.asStr())
-
-  {
-    byte_buf.clear()
-    var writer = ByteBufWriter.new(&mut byte_buf)
-    diff.writeValue<usize>(&mut writer, &Type.sizeOf<usize>())
-  }
-  println(byte_buf.asStr())
-
-  var slice_ptr = @cast<*[]u128>(&slice_from_arr)
-
-  {
-    byte_buf.clear()
-    var writer = ByteBufWriter.new(&mut byte_buf)
-    diff.writeValue(&mut writer, &slice_ptr)
-  }
-  println(byte_buf.asStr())
-
-  var built_again = unsafe { slice.fromRawPartsMut(slice_ptr, 4) }
-
-  {
-    byte_buf.clear()
-    var writer = ByteBufWriter.new(&mut byte_buf)
-    diff.writeValue(&mut writer, &built_again)
-  }
-  println(byte_buf.asStr())
-  //   valToBuf(&mut byte_buf, &expectOk(will_fail).len)
-  //   println(byte_buf.asStr())
-  //
-  //   var will_fail = castMutSlice<u64, i64>(temp_slice)
-  //   byte_buf.clear()
-  //   valToBuf(&mut byte_buf, &expectOk(will_fail).len)
-  //   valToBuf(&mut byte_buf, &expectOk(will_fail)
-  //     println(byte_buf.asStr())
-}
-
-test "result tests" {
-  skip("just skip it")
-  var res: Result<i32, str> = .Err("work")
-  var val = result.expectErr(res, "this result failed")
-}

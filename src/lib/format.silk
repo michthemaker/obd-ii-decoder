@@ -1,0 +1,27 @@
+import std.collections.bytes { ByteBuf }
+import std.io { ByteBufWriter }
+import std.mem.system
+
+pub owned struct Formatter {
+  byteBuf: ByteBuf,
+}
+
+impl Formatter {
+  pub fn make() -> Formatter {
+    var alloc_ref = system.makeSystemAllocator().allocRef()
+    var byte_buf = ByteBuf.new(alloc_ref)
+
+    return {
+      byteBuf: byte_buf,
+    }
+  }
+  pub fn clear(self: &mut Self) {
+    self.byteBuf.clear()
+  }
+  pub fn get<'a>(self: &'a Self) -> &'a ByteBuf {
+    return &self.byteBuf
+  }
+  pub fn writer<'a>(self: &'a mut Self) -> ByteBufWriter<'a> {
+    return ByteBufWriter<'a>.new(&mut self.byteBuf)
+  }
+}

@@ -5,7 +5,7 @@ import std.collections.bytes { ByteBuf }
 import std.fmt { valToBuf }
 import std.io { println }
 import std.mem.system { makeSystemAllocator }
-import std.testing { expect, expectErr, expectOk }
+import std.testing { expect, expectErr, expectOk, skip }
 import std.testing.diff
 
 /// Reinterprets `A` as `B`.

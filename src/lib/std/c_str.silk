@@ -1,22 +1,22 @@
-import silk.collections.list { List }
-import silk.collections.slice { Slice }
-import lib.std.convert { Into, From }
-import silk.core.result { Result }
-import silk.core.equal { Equal }
-import silk.text.format { Debug, Formatter, Format, Display }
-import silk.io.writer { WriterError, Writer }
-import silk.text.string { String }
-import silk.core.effect { Effect }
-import silk.mem.allocator { Allocator }
+import std.collections.bytes { ByteBuf }
+import std.collections.vec { Vec }
+import std.fmt { Debug, Display, writeVal }
+import std.fmt
+import std.io { println }
+import std.io.error { IoError }
+import std.io.writer as io_writer
+import std.io.writer { ByteBufWriter }
+import std.mem.system
+import std.panic { die }
+import std.testing.diff
 import lib.std.default { Make }
 import lib.memchr
 import lib.std.ffi
 import lib.bytemuck
+import lib.format { Formatter }
 import lib.std.slice
-import silk.core.option { Option }
-import silk.mem.pointer { Pointer }
-import lib.bytemuck.pod { PodCastError }
 import lib.std.clone { Clone, clone }
+import lib.std.result
 
 /// A type representing an owned, C-compatible, nul-terminated string with no nul bytes in the
 /// middle.
@@ -74,7 +74,7 @@ import lib.std.clone { Clone, clone }
 /// fn main() {
 /// 	// We are certain that our string doesn't have 0 bytes in the middle,
 /// 	// so we can .expect()
-/// 	let c_to_print = CString.new("Hello, world!")
+/// 	var c_to_print = CString.new("Hello, world!")
 /// 	unsafe {
 /// 	    myPrinter(c_to_print.asPtr());
 /// 	}
@@ -95,20 +95,14 @@ pub struct CString {
   // Invariant 1: the slice ends with a zero byte and has a length of at least one.
   // Invariant 2: the slice contains only one zero byte.
   // Improper usage of unsafe function can break Invariant 2, but not Invariant 1.
-  inner: List<u8>,
+  inner: Vec<u8>,
 }
 
 impl CString {
-  pub fn new<T: IntoByteList>(t: T) -> Result<CString, NulError> {
-    let mut list = IntoByteList.intoByteList(move t)
-    return match memchr.memchr(0, list.asSlice()) {
-      Option<usize>.Some { value } => Result<CString, NulError>.failResult(
-        NulError { index: move value, original_bytes: move list },
-      )
-      Option<usize>.None => Result<CString, NulError>.succeed(
-        unsafe CString.fromListUnchecked(move list),
-      )
-    }
+  pub fn new<T: IntoByteVec>(t: T) -> Result<CString, NulError> {
+    return CString.fromVec(
+      IntoByteVec.intoByteVec(&t)
+    )
   }
 
   /// Creates a C-compatible string by consuming a byte vector,
@@ -131,17 +125,28 @@ impl CString {
   /// import lib.std { from }
   /// import silk.collections.list { List }
   ///
-  /// let raw = from<List<u8>>("foo")
+  /// var raw = from<List<u8>>("foo")
   /// unsafe {
-  ///     let c_string = CString.fromListUnchecked(move raw);
+  ///     var c_string = CString.fromListUnchecked(move raw);
   /// }
   /// ```
-  pub unsafe fn fromListUnchecked(l: List<u8>) -> CString {
-    let mut list = move l
-    let mut allocator = Allocator.systemAllocatorProvider()
-    drop run Effect.result(list.reserveExact(1)) |> Effect.provideMut(&mut allocator)
-    drop run Effect.result(list.append(0)) |> Effect.provideMut(&mut allocator)
-    return CString { inner: move list }
+  pub unsafe fn fromVecUnchecked(v: Vec<u8>) -> CString {
+    var vec = v
+    var alloc_ref = system.makeSystemAllocator().allocRef()
+    Vec<u8>.reserveExact(&mut vec, 1)
+    Vec<u8>.push(&mut vec, 0)
+    return CString { inner: vec }
+  }
+
+  pub fn fromVec(v: Vec<u8>) -> Result<CString, NulError> {
+    return match memchr.memchr(0, v.asSlice()) {
+      .Some(value) => .Err(
+        NulError { index: value, original_bytes: v },
+      ),
+      .None => .Ok(
+        unsafe { CString.fromVecUnchecked(v) }
+      )
+    }
   }
 
   /// Returns the inner pointer to this C string.
@@ -174,7 +179,7 @@ impl CString {
   ///
   /// // 🚨 creates a dangling pointer to a temporary `CString`
   /// // 🚨 that is deallocated at the end of the statement
-  /// let ptr: *const ffi.c_char = (
+  /// var ptr: *const ffi.c_char = (
   /// 	run result.unwrap(CString.new("Hi!"))
   /// )
   /// 	.asPtr()
@@ -189,84 +194,74 @@ impl CString {
   /// import lib.ffi { CString }
   /// import lib.result
   ///
-  /// let c_str = run result.unwrap(CString.new("Hi!"))
-  /// let ptr = c_str.asPtr()
+  /// var c_str = run result.unwrap(CString.new("Hi!"))
+  /// var ptr = c_str.asPtr()
   ///
   /// ```
   pub fn asPtr(self: &Self) -> *const ffi.c_char {
-    let cstr = self.asCStr()
+    var cstr = self.asCStr()
     return cstr.asPtr()
   }
 
-  pub fn asCStr<'a>(self: &'a Self) -> CStr<'a> {
-    let cstr = CStr.fromBytesWithNulUnchecked(self.inner.asSlice())
-    return move cstr
+  pub fn asStr(self: &Self) -> []const u8 {
+    return self.asBytes()
   }
 
-  pub fn asBytesWithNul<'a>(self: &'a Self) -> &'a [u8] {
+  pub fn asCStr<'a>(self: &'a Self) -> CStr<'a> {
+    var cstr = CStr.fromBytesWithNulUnchecked(self.inner.asSlice())
+    return cstr
+  }
+
+  pub fn asBytesWithNul(self: &Self) -> &[u8] {
     unsafe {
       return self.inner.asSlice()
     }
   }
 
-  pub fn asBytes<'a>(self: &'a Self) -> &'a [u8] {
-    let bytes = self.asBytesWithNul()
-    let nul_removed_bytes = Slice.view(&bytes, 0, bytes.length - 1)
-    return move nul_removed_bytes
+  pub fn asBytes(self: &Self) -> &[u8] {
+    var bytes = self.asBytesWithNul()
+    var nul_removed_bytes = bytes[0..bytes.len - 1]
+    return nul_removed_bytes
   }
 
-  /// Writes all the bytes into `s`
-  pub fn writeInto(self: &Self, s: &mut [u8]) -> () {
-    let bytes = self.inner.asSlice()
-    let mut i: usize = 0
-    while i < bytes.length && i < s.length {
-      s[i] = bytes[i]
-      i = i + 1
+  /// Writes all the c_chars into `s`
+  pub fn writeInto(self: &Self, s: []u8) -> void {
+    const bytes = self.inner.asSlice()
+
+    if (bytes.len > 0) {
+      slice.copyFromSlice(s[..bytes.len], bytes)
     }
   }
 
-  pub fn default() -> CString {
-    let mut bytes = List<u8>.make()
-    let mut allocator = Allocator.systemAllocatorProvider()
-    drop run Effect.result(bytes.appendSlice(b"\0")) |> Effect.provideMut(&mut allocator)
-    return CString { inner: move bytes }
+  pub fn make() -> CString {
+    const alloc_ref = system.makeSystemAllocator().allocRef()
+    var bytes = Vec<u8>.fromSlice(alloc_ref, "\0")
+    return CString { inner: result.unwrap(bytes) }
   }
 }
 
 impl Make for CString {
-  fn make() -> Self {
-    return CString.default()
+  fn make(self: *const Self) -> Self {
+    return CString.make()
   }
 }
 
-impl Equal for CString {
-  fn equals(left: &CString, right: &CString) -> bool {
-    return left.inner.asSlice() == right.inner.asSlice()
-  }
-}
-
-impl Clone for CString {
-  fn clone(self: &Self) -> Self {
-    let cloned = CString { inner: clone(&self.inner) }
-    return move cloned
-  }
-}
-
+// impl Clone for CString {
+//   fn clone(self: &Self) -> Self {
+//     var cloned = CString { inner: clone(&self.inner) }
+//     return cloned
+//   }
+// }
 impl Debug for CString {
-  effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
-    let string = unsafe String.fromUtf8Unchecked(self.inner.asSlice())
-    return run Format.format("{}", &.(string))
+  fn writeDebug(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+    var bytes = self.inner.asSlice()
+    return io_writer.writeStr(w, bytes)
   }
 }
 
 impl Display for CString {
-  effect fn display(self: &Self, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
-    let string = unsafe String.fromUtf8Unchecked(self.inner.asSlice())
-    return run Format.format("{}", &.(string))
+  fn writeDisplay(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+    return Debug.writeDebug(self, w)
   }
 }
 
@@ -274,7 +269,7 @@ pub struct CStr<'a> {
   inner: &'a [ffi.c_char]
 }
 
-unsafe extern "C" fn strlen(__s: *const ffi.c_char) -> ffi.c_size_t
+extern fn strlen(__s: *const ffi.c_char) -> ffi.c_size_t
 
 impl<'a> CStr<'a> {
   /// Unsafely creates a C string wrapper from a byte slice.
@@ -291,32 +286,18 @@ impl<'a> CStr<'a> {
   /// ```
   /// import lib.ffi { CStr }
   ///
-  /// let bytes = b"Hello world!\0"
+  /// var bytes = b"Hello world!\0"
   ///
-  /// let cstr: CStr = run CStr.fromBytesWithNulUnchecked(bytes)
+  /// var cstr: CStr = run CStr.fromBytesWithNulUnchecked(bytes)
   /// ```
   pub fn fromBytesWithNulUnchecked(bytes: &'a [u8]) -> CStr<'a> {
-    if bytes.length == 0 || bytes[bytes.length - 1] != 0 {
-      Intrinsic.trap("input was not nul-terminated")
+    if (bytes.len == 0 || bytes[bytes.len - 1] != 0) {
+      die("input was not nul-terminated")
     }
-    let result = run Effect.result(bytemuck.castSlice<ffi.c_char>(bytes))
-    match move result {
-      Result<&[ffi.c_char], PodCastError>.Success { value: bytes_cast_to_chars } => {
-        return CStr { inner: move bytes_cast_to_chars }
-      }
-      Result<&[ffi.c_char], PodCastError>.Failure { error } => {
-        match &error {
-          PodCastError.TargetAlignmentGreaterAndInputNotAligned => Intrinsic.trap(
-            "PodCastError.TargetAlignmentGreaterAndInputNotAligned",
-          )
-          PodCastError.OutputSliceWouldHaveSlop => Intrinsic.trap(
-            "PodCastError.OutputSliceWouldHaveSlop",
-          )
-          PodCastError.SizeMismatch => Intrinsic.trap("PodCastError.SizeMismatch")
-          PodCastError.AlignmentMismatch => Intrinsic.trap("PodCastError.AlignmentMismatch")
-        }
-      }
-    }
+    var c_str = result.unwrap(
+      bytemuck.castSlice<u8, ffi.c_char>(bytes)
+    )
+    return CStr { inner: c_str }
   }
 
   /// Wraps a raw C string with a safe C string wrapper.
@@ -361,8 +342,8 @@ impl<'a> CStr<'a> {
   /// }
   ///
   /// unsafe {
-  /// 	let dummy = ""
-  ///   let slice = CStr.fromPtr(my_string(), &dummy)
+  /// 	var dummy = ""
+  ///   var slice = CStr.fromPtr(my_string(), &dummy)
   /// }
   /// ```
   ///
@@ -373,157 +354,94 @@ impl<'a> CStr<'a> {
   /// const HELLO_PTR: *const c_char = Pointer.fromRef(&BYTES)
   /// const HELLO: CStr = unsafe { CStr.fromPtr(HELLO_PTR, &BYTES) }
   /// ```
-  pub unsafe fn fromPtr<A>(ptr: *const ffi.c_char, anchor: &'a A) -> CStr<'a> {
+  pub unsafe fn fromPtr(ptr: *const ffi.c_char) -> CStr<'a> {
     unsafe {
-      let length = strlen(ptr) + 1
-      return CStr { inner: slice.fromRawParts(Pointer.assumeMany(ptr), length, anchor) }
+      var length = strlen(ptr) + 1
+      return CStr { inner: slice.fromRawParts(@cast<*const []ffi.c_char>(ptr), length) }
     }
   }
 
-  pub fn toBytesWithNul(self: Self) -> &[u8] {
+  pub fn toBytesWithNul(self: Self) -> []const u8 {
     unsafe {
-      let chars = move self.inner
-      let result = run Effect.result(bytemuck.castSlice<u8>(move chars))
-      match move result {
-        Result<&[u8], PodCastError>.Success { value: bytes } => {
-          return move bytes
-        }
-        Result<&[u8], PodCastError>.Failure { .. } => {
-          Intrinsic.trap("CStr.toBytesWithNul: PodCastError when casting ffi.c_char to u8")
-        }
-      }
+      var chars = self.inner
+      var bytes = result.unwrap(
+        bytemuck.castSlice<ffi.c_char, u8>(chars)
+      )
+      return bytes
     }
   }
 
-  pub fn toBytes(self: Self) -> &[u8] {
-    let bytes = self.toBytesWithNul()
-    let nul_removed_bytes = Slice.view(&bytes, 0, bytes.length - 1)
-    return move nul_removed_bytes
+  pub fn toBytes(self: Self) -> []const u8 {
+    var bytes = self.toBytesWithNul()
+    var nul_removed_bytes = bytes[0..bytes.len - 1]
+    return nul_removed_bytes
   }
 
-  pub fn asBytesWithNul(self: &'a Self) -> &'a [u8] {
+  pub fn asBytesWithNul(self: &'a Self) -> []const u8 {
     unsafe {
-      let chars = self.inner
-      let result = run Effect.result(bytemuck.castSlice<u8>(move chars))
-      match move result {
-        Result<&[u8], PodCastError>.Success { value: bytes } => {
-          return move bytes
-        }
-        Result<&[u8], PodCastError>.Failure { .. } => {
-          Intrinsic.trap("CStr.asBytesWithNul: PodCastError when casting ffi.c_char to u8")
-        }
-      }
+      var chars = self.inner
+      var bytes = result.unwrap(bytemuck.castSlice<ffi.c_char, u8>(chars))
+      return bytes
     }
   }
 
   pub fn asBytes(self: &'a Self) -> &'a [u8] {
-    let bytes = self.asBytesWithNul()
-    let nul_removed_bytes = Slice.view(&bytes, 0, bytes.length - 1)
-    return move nul_removed_bytes
+    var bytes = self.asBytesWithNul()
+    var nul_removed_bytes = bytes[0..bytes.len - 1]
+    return nul_removed_bytes
   }
 
-  pub fn asCharsWithNul(self: &'a Self) -> &'a [ffi.c_char] {
+  pub fn asCharsWithNul(self: &'a Self) -> []const ffi.c_char {
     unsafe {
       return self.inner
     }
   }
 
-  pub fn asChars(self: &'a Self) -> &'a [ffi.c_char] {
-    let bytes = self.asCharsWithNul()
-    let nul_removed_bytes = Slice.view(&bytes, 0, bytes.length - 1)
-    return move nul_removed_bytes
+  pub fn asChars(self: &'a Self) -> []const ffi.c_char {
+    var bytes = self.asCharsWithNul()
+    var nul_removed_bytes = bytes[0..bytes.len - 1]
+    return nul_removed_bytes
   }
 
-  pub effect fn toCString(self: Self) -> CString
-  ! PodCastError | NulError {
+  pub fn toCString(self: Self) -> Result<CString, NulError> {
     unsafe {
-      let chars = move self.inner
-      let bytes = run bytemuck.castSlice<u8>(move chars)
-      return match CString.new(move bytes) {
-        Result<CString, NulError>.Success { value } => {
-          move value
-        }
-        Result<CString, NulError>.Failure { error } => {
-          fail move error
-        }
-      }
+      var bytes = self.asBytes()
+      return CString.new(bytes)
     }
   }
 
   pub fn asPtr(self: &Self) -> *const ffi.c_char {
-    let ptr = Pointer.fromSlice(self.inner)
-    let assumed_ptr = unsafe Intrinsic.pointerRequalify<?[*]const ffi.c_char, *const ffi.c_char>(
-      ptr,
-    )
-    return move assumed_ptr
+    return self.inner.ptr
   }
 
   /// Writes all the c_chars into `s`
-  pub fn writeInto(self: &Self, s: &mut [ffi.c_char]) -> () {
-    let bytes = self.inner
-    let mut i: usize = 0
-    while i < bytes.length && i < s.length {
-      s[i] = bytes[i]
-      i = i + 1
+  pub fn writeInto(self: &Self, s: []ffi.c_char) -> void {
+    const bytes = self.inner
+
+    if (bytes.len > 0) {
+      slice.copyFromSlice(s[..bytes.len], bytes)
     }
   }
 }
 
-impl<'a> Equal for CStr<'a> {
-  fn equals(left: &CStr<'a>, right: &CStr<'a>) -> bool {
-    let pair = run Effect.zip(
-      Effect.result(bytemuck.castSlice<u8>(left.inner)),
-      Effect.result(bytemuck.castSlice<u8>(right.inner)),
-    )
-
-    match &pair.first {
-      Result<&[u8], PodCastError>.Success { value: first_str_to_char } => {
-        match &pair.second {
-          Result<&[u8], PodCastError>.Success { value: second_str_to_char } => {
-            return first_str_to_char == second_str_to_char
-          }
-          _ => {
-            return false
-          }
-        }
-      }
-      _ => {
-        return false
-      }
-    }
-  }
-}
-
-impl<'a> Clone for CStr<'a> {
-  fn clone(self: &Self) -> Self {
-    let cloned = CStr { inner: clone(&self.inner) }
-    return move cloned
-  }
-}
-
+// impl<'a> Clone for CStr<'a> {
+//   fn clone(self: &Self) -> Self {
+//     var cloned = CStr { inner: clone(&self.inner) }
+//     return cloned
+//   }
+// }
 impl<'a> Debug for CStr<'a> {
-  effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
-    let result = run Effect.result(bytemuck.castSlice<u8>(self.inner))
-
-    match move result {
-      Result<&[u8], PodCastError>.Success { value: str_to_char } => {
-        let string = unsafe String.fromUtf8Unchecked(str_to_char)
-        return run Format.format("{}", &.(string))
-      }
-      _ => {
-        return run Format.format("{}", &.(""))
-      }
-    }
+  fn writeDebug(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+    var bytes = result.unwrap(
+      bytemuck.castSlice<ffi.c_char, u8>(self.inner)
+    )
+    return io_writer.writeStr(w, bytes)
   }
 }
 
 impl<'a> Display for CStr<'a> {
-  effect fn display(self: &Self, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
-    run self.debug(&mut formatter)
+  fn writeDisplay(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+    return Debug.writeDebug(self, w)
   }
 }
 
@@ -542,7 +460,7 @@ impl<'a> Display for CStr<'a> {
 /// ```
 pub struct NulError {
   index: usize,
-  original_bytes: List<u8>
+  original_bytes: Vec<u8>
 }
 
 impl NulError {
@@ -554,71 +472,64 @@ impl NulError {
 
   /// Consumes this error, returning the underlying vector of bytes which
   /// generated the error in the first place.
-  pub fn intoList(self: Self) -> List<u8> {
-    return move self.original_bytes
-  }
-}
-
-impl Equal for NulError {
-  fn equals(left: &NulError, right: &NulError) -> bool {
-    return left.index == right.index
-      && left.original_bytes.asSlice() == right.original_bytes.asSlice()
+  pub fn intoVec(self: Self) -> Vec<u8> {
+    return self.original_bytes
   }
 }
 
 impl Clone for NulError {
   fn clone(self: &Self) -> Self {
-    let cloned = NulError { index: self.index, original_bytes: clone(&self.original_bytes) }
-    return move cloned
+    var cloned: NulError = {
+      index: self.index,
+      original_bytes: createByteVec(self.original_bytes.asSlice())
+    }
+    return cloned
   }
 }
 
 impl Debug for NulError {
-  effect fn debug(self: &Self, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
-    let string = unsafe String.fromUtf8Unchecked(self.original_bytes.asSlice())
-    return run Format.format("NulError({}, {})", &.(self.index, string))
+  fn writeDebug(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+    try io_writer.writeStr(w, "NulError(")
+    fmt.writeVal(w, &self.index)
+    try io_writer.writeStr(w, ", ")
+    try io_writer.writeStr(w, self.original_bytes.asSlice())
+    return io_writer.writeStr(w, ")")
   }
 }
 
 impl Display for NulError {
-  effect fn display(self: &Self, formatter: &mut Formatter) -> ()
-  ! WriterError
-  ? &mut Writer {
-    return run Format.format("nul byte found in provided data at position: {}", &.(self.index))
+  fn writeDisplay(self: &Self, w: &mut dyn io_writer.Writer) -> Result<bool, IoError> {
+    try io_writer.writeStr(w, "nul byte found in provided data at position: ")
+    return fmt.writeVal(w, &self.index)
   }
 }
 
-pub interface IntoByteList {
-  fn intoByteList(self: Self) -> List<u8>
+pub interface IntoByteVec {
+  fn intoByteVec(self: &Self) -> Vec<u8>
 }
 
-impl<'text> IntoByteList for string<'text> {
-  fn intoByteList(value: Self) -> List<u8> {
-    let str = String.utf8Bytes(value)
-    return move createByteList(str)
+impl IntoByteVec for str {
+  fn intoByteVec(self: &Self) -> Vec<u8> {
+    return createByteVec(self)
   }
 }
 
-impl IntoByteList for String {
-  fn intoByteList(value: Self) -> List<u8> {
-    let str = value.ownedUtf8Bytes()
-    return move createByteList(str)
+impl IntoByteVec for Vec<u8> {
+  fn intoByteVec(self: &Self) -> Vec<u8> {
+    return createByteVec(self.asSlice())
   }
 }
 
-impl<'a> IntoByteList for &'a [u8] {
-  fn intoByteList(value: &'a [u8]) -> List<u8> {
-    let str = move value
-    return move createByteList(str)
-  }
+fn createByteVec(bytes: &[u8]) -> Vec<u8> {
+  var alloc_ref = system.makeSystemAllocator().allocRef()
+  var vec = result.expectOk(
+    Vec<u8>.fromSlice(alloc_ref, bytes),
+    "AllocError when creating Vec of bytes"
+  )
+  return vec
 }
 
-fn createByteList(str: &[u8]) -> List<u8> {
-  let mut allocator = Allocator.systemAllocatorProvider()
-  let mut list = (run Effect.result(List<u8>.makeWithCapacity(str.length))
-    |> Effect.provideMut(&mut allocator)).unwrapOr(List<u8>.make())
-  drop run (Effect.result(list.appendSlice(str))) |> Effect.provideMut(&mut allocator)
-  return move list
+test "CString functions" {
+  var c_string = result.unwrap(CString.new("CString is working"))
+  println(c_string.asStr())
 }

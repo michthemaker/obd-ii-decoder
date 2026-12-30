@@ -26,7 +26,7 @@ pub fn unwrap<T, E>(res: Result<T, E>) -> T {
   }
 }
 
-pub fn expectOk<T, E>(res: Result<T, E>, msg: str) -> T {
+pub fn expectOk<T, E>(res: Result<T, E>, msg: str<'static>) -> T {
   match res {
     .Ok(v) => { return v },
     .Err(_) => {
@@ -42,4 +42,9 @@ pub fn expectErr<T, E>(res: Result<T, E>, msg: str) -> E {
     },
     .Err(e) => { return e }
   }
+}
+
+test "result combinators" {
+  var res: Result<i32, str> = .Err("work")
+  expectErr(res, "this result failed")
 }
