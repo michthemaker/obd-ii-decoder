@@ -6,6 +6,7 @@ import std.io
 import std.mem.system { makeSystemAllocator }
 import std.panic { die }
 import std.testing.diff
+import lib.fmt
 
 pub fn unwrap<T, E>(res: Result<T, E>) -> T {
   match res {

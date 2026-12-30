@@ -1,3 +1,4 @@
+//! Better formatting utilities than std.fmt
 import std.collections.bytes { ByteBuf }
 import std.fmt { Debug, Display }
 import std.io as io { ByteBufWriter, IoError }
@@ -58,8 +59,7 @@ pub fn writeTemplate<T>(w: &mut dyn io_writer.Writer, template: str, args: &T) -
         var matched = false
         static for (f in Type.fields<T>()) {
           if (!matched && key == f.name) {
-            Debug.writeDebug(&Type.field(args, f), w)
-            // diff.writeValue(w, &Type.field(args, f))
+            diff.writeValue(w, &Type.field(args, f))
             matched = true
           }
         }

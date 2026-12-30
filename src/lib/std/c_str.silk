@@ -486,24 +486,24 @@ impl Clone for NulError {
   }
 }
 
-// impl Debug for NulError {
-//   fn writeDebug(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
-//     return writeTemplate(
-//       w,
-//       "NulError({a}, {b})",
-//       &Arg2<usize, &[u8]> { a: self.index, b: self.original_bytes.asSlice() }
-//     )
-//   }
-// }
-// impl Display for NulError {
-//   fn writeDisplay(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
-//     return writeTemplate(
-//       w,
-//       "nul byte found in provided data at position: {a}",
-//       &Arg1<usize> { a: self.index }
-//     )
-//   }
-// }
+impl Debug for NulError {
+  fn writeDebug(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
+    return writeTemplate(
+      w,
+      "NulError({a}, {b})",
+      &Arg2<usize, &[u8]> { a: self.index, b: self.original_bytes.asSlice() }
+    )
+  }
+}
+impl Display for NulError {
+  fn writeDisplay(self: &Self, w: &mut dyn io.Writer) -> Result<bool, IoError> {
+    return writeTemplate(
+      w,
+      "nul byte found in provided data at position: {a}",
+      &Arg1<usize> { a: self.index }
+    )
+  }
+}
 pub interface IntoByteVec {
   fn intoByteVec(self: &Self) -> Vec<u8>
 }
