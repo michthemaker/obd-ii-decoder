@@ -1,3 +1,4 @@
+//! @deprecated
 //! Conversions between types.
 //!
 //! # When to use
@@ -5,13 +6,12 @@
 //! with [`from`], or with `.into<U>()` on an owned value after adding the one-line [`Into`] impl.
 //!
 //! @category Core
-import std.collections.vec { Vec }
-import std.collections.hashmap { HashMap }
-import std.collections.hashset { HashSet }
-import std.collections.bytes { ByteBuf }
-import std.collections.id { Id }
-import std.mem.allocator { Allocator }
-
+// import std.collections.vec { Vec }
+// import std.collections.hashmap { HashMap }
+// import std.collections.hashset { HashSet }
+// import std.collections.bytes { ByteBuf }
+// import std.collections.id { Id }
+// import std.mem.allocator { Allocator }
 /// Conversion of a `T` into `Self`.
 ///
 /// # Details
@@ -70,12 +70,10 @@ import std.mem.allocator { Allocator }
 ///
 /// A `from` that takes a non-`Copy` value consumes it. Implement `From<&'a T>` to let callers
 /// keep theirs.
-pub interface From {
-  /// Returns `value` converted into `Self`.
-  fn from(self: *const Self) -> Self
-  type Target
-}
-
+// pub interface From {
+/// Returns `value` converted into `Self`.
+//   fn from(self: *const Self) -> Self
+// }
 /// Converts `value` into a `U`. Pass `&value` to borrow it or `move value` to consume it.
 // pub fn from<U: From<T>, T>(value: T) -> U {
 //   return From<T>.from(move value)
