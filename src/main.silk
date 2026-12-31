@@ -57,16 +57,13 @@ pub fn main() -> void {
       @cast<u32>(Type.sizeOf<sockaddr_can>())
     )
 
-    fmt.println("positive response: {a}",
-      &Arg1<usize> { a: Type.sizeOf<OBD_II_ECU_RESPONSE>() }
-    )
-
     var buf: [7]u8 = {}
     const response_id = OBD_II_ECU_RESPONSE.PHYS_ADDR
 
     var iter = range(0, 5)
     while let .Some(_) = iter.next() {
-      const n = ISOTransport.recvSF(fd, response_id, @cast<*[]u8>(&buf[..]), buf[..].len)
+      var byte_slice = buf[..]
+      const n = ISOTransport.recvSF(fd, response_id, @cast<*[]u8>(&byte_slice), byte_slice.len)
 
       const requested_service = 0x10u8
       if (n < 0) {

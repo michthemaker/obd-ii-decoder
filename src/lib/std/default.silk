@@ -44,7 +44,7 @@
 /// reasonable defaults (`origin`, `opaque`).
 pub interface Make {
   /// Returns the default value of `Self`.
-  fn make(self: *const Self) -> Self
+  fn make(self: &Self) -> Self
 }
 
 /// The owner type of [`Default.default`]. It has no fields and is never constructed.
@@ -58,6 +58,6 @@ impl Default {
   /// For generic code that knows only that `T` implements [`Make`]. Where the type is known,
   /// `Make.make()` gives the same result.
   pub fn make<T: Make>() -> T {
-    return Make.make()
+    return T.make()
   }
 }

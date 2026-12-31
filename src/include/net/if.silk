@@ -32,7 +32,7 @@ impl ifr_ifrn {
 }
 
 impl Make for ifr_ifrn {
-  fn make(*const Self) -> Self {
+  fn make(self: &Self) -> Self {
     return ifr_ifrn.make()
   }
 }
@@ -64,7 +64,7 @@ impl ifreq {
 }
 
 impl Make for ifreq {
-  fn make(self: *const Self) -> Self {
+  fn make(self: &Self) -> Self {
     return ifreq.make()
   }
 }

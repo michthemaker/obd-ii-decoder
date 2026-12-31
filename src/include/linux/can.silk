@@ -43,7 +43,7 @@ impl can_frame {
 }
 
 impl Make for can_frame {
-  fn make(self: *const Self) -> Self {
+  fn make(self: &Self) -> Self {
     return can_frame.make()
   }
 }

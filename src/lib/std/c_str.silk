@@ -240,7 +240,7 @@ impl CString {
 }
 
 impl Make for CString {
-  fn make(self: *const Self) -> Self {
+  fn make(self: &Self) -> Self {
     return CString.make()
   }
 }

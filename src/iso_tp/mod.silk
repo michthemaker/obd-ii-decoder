@@ -1,8 +1,10 @@
 import lib.std.ffi
 import lib.bytemuck
-import include.linux.can { canid_t, can_frame }
+import include.linux.can { canid_t, can_frame, CAN_MAX_DLEN }
 import include.unistd { write, read }
+import lib.std.default { Default }
 import lib.std.iter { range }
+import lib.std.slice
 
 /// Owner of ISOTransport associated methods
 pub struct ISOTransport {}
@@ -15,9 +17,7 @@ impl ISOTransport {
   ///
   /// returns the number of bytes written or -1 when an error occurs.
   pub unsafe fn sendSF(fd: ffi.c_int, can_id: canid_t, payload: []const u8) -> ffi.c_int {
-    if (payload.len > 7) {
-      return -1 // meaning multi-frame
-    }
+    if (payload.len > 7) return -1 // meaning multi-frame
     var data: [8]u8 = {}
 
     // set PCI byte
@@ -26,17 +26,9 @@ impl ISOTransport {
     while let .Some(i) = iter.next() {
       data[i] = payload[i]
     }
-    var frame = can_frame {
-      can_id: can_id,
-      len: 8,
-      __pad: 0,
-      __res0: 0,
-      len8_dlc: 0,
-      data: data,
-    }
     unsafe {
-      var res = write(fd, @cast<*const ffi.c_void>(&frame), Type.sizeOf<can_frame>())
-      return @cast<ffi.c_int>(res)
+      var res = ISOTransport.writeFrame(fd, can_id, &data)
+      return res
     }
   }
 
@@ -51,7 +43,7 @@ impl ISOTransport {
     out: *[]u8,
     out_cap: usize,
   ) -> ffi.c_int {
-    var frame = can_frame.make()
+    var frame = Default.make<can_frame>()
     unsafe {
       const number_of_bytes = read(
         fd,
@@ -85,11 +77,105 @@ impl ISOTransport {
     fd: ffi.c_int,
     can_id: canid_t,
     expected_fc_id: canid_t,
-    payload: &[u8],
+    payload: []const u8,
   ) -> ffi.c_int {
     const total_len = payload.len
-    return 0
-    // if total_len > 2 ^ 12
-    // it's Mercedes-Benz's wiring diagram and diagnostic component designation
+    if (total_len > 4095) return -1
+
+    // First Frame: 0x1_ nibble + 12-bit length, then first 6 bytes
+    var ff: [CAN_MAX_DLEN]u8 = {}
+    ff[0] = 0x10u8 | @cast<u8>((total_len >> 8) & 0x0Fusize)
+    ff[1] = @cast<u8>(total_len & 0xFF)
+    var iter = range(0, 6)
+    while let .Some(i) = iter.next() {
+      ff[2 + i] = payload[i]
+    }
+    const ff_res = ISOTransport.writeFrame(fd, can_id, &ff)
+    if (ff_res < 0) { return ff_res }
+
+    // wait for Flow Control
+    var fc_frame = Default.make<can_frame>()
+    const fc_n = read(fd, @cast<*ffi.c_void>(&mut fc_frame), Type.sizeOf<can_frame>())
+    if (fc_n != 16 || fc_frame.can_id != expected_fc_id) return -4
+    if ((fc_frame.data[0] & 0xF0) != 0x30) return -4 // Not Flow Control
+    // Consecutive frames
+    var sent = 6usize
+    var sn = 1u8
+    while (sent < total_len) {
+      var cf: [CAN_MAX_DLEN]u8 = {}
+      cf[0] = 0x20 | (sn & 0x0F)
+      const chunk = ((total_len - sent) < 7) ? total_len - sent : 7
+      var iter = range(0, chunk)
+      while let .Some(j) = iter.next() {
+        cf[1 + j] = payload[sent + j]
+      }
+      const cf_res = ISOTransport.writeFrame(fd, can_id, &cf)
+      if (cf_res < 0) { return cf_res }
+      sent = sent + chunk
+      sn = (sn + 1) & 0x0F
+    }
+    return @cast<ffi.c_int>(total_len)
+  }
+
+  /// Receives a multi-frame reply, given the already-read First Frame.
+  /// Sends one Flow Control frame on `fc_reply_id` (the ECU's request ID) allowing
+  /// unlimited block size and no separation time.
+  pub unsafe fn recvMF(
+    fd: ffi.c_int,
+    expected_id: canid_t,
+    fc_reply_id: canid_t,
+    first_frame: can_frame,
+    out: *[]u8,
+    out_cap: usize
+  ) -> ffi.c_int {
+    var total_len = (@cast<usize>(first_frame.data[0] & 0x0F) * 256)
+    + @cast<usize>(first_frame.data[1])
+    if (total_len > out_cap) return -3
+
+    var received = 0usize
+    var i = 0usize
+    while (i < 6 && received < total_len) {
+      *(@cast<*u8>(out) + received) = first_frame.data[2 + i]
+      received++
+      i++
+    }
+
+    // Flow Control: Continue To Send, block size 0 (all at once), STmin 0
+    var fc: [8]u8 = {}
+    fc[0] = 0x30
+    const fc_res = ISOTransport.writeFrame(fd, fc_reply_id, &fc)
+    if (fc_res < 0) { return fc_res }
+
+    // Consecutive frames
+    var expected_sn = 1u8
+    while (received < total_len) {
+      var cf_frame = Default.make<can_frame>()
+      const n = read(fd, @cast<*ffi.c_void>(&mut cf_frame), Type.sizeOf<can_frame>())
+      if (n != 16 || cf_frame.can_id != expected_id) { return -1 }
+      if ((cf_frame.data[0] & 0xF0) != 0x20) { return -5 } // not a CF
+      if ((cf_frame.data[0] & 0x0F) != expected_sn) { return -6 } // out-of-order SN
+      const chunk = ((total_len - received) < 7) ? total_len - received : 7
+      var iter = range(0, chunk)
+      while let .Some(j) = iter.next() {
+        *(@cast<*u8>(out) + received) = cf_frame.data[j + 1]
+        received++
+      }
+      expected_sn = (expected_sn + 1) & 0x0F
+    }
+    return @cast<ffi.c_int>(total_len)
+  }
+
+  /// Shared frame-building + write, factored out of sendSF/sendMF.
+  unsafe fn writeFrame(fd: ffi.c_int, can_id: canid_t, data: &[CAN_MAX_DLEN]u8) -> ffi.c_int {
+    var frame = can_frame {
+      can_id: can_id, len: 8,
+      __pad: 0, __res0: 0,
+      len8_dlc: 0, data: [CAN_MAX_DLEN]u8 {}
+    }
+    slice.copyFromSlice(frame.data[..], data[..])
+    unsafe {
+      const res = write(fd, @cast<*const ffi.c_void>(&frame), Type.sizeOf<can_frame>())
+      return @cast<ffi.c_int>(res)
+    }
   }
 }
