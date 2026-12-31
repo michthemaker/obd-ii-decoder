@@ -27,7 +27,7 @@ pub fn unwrap<T, E>(res: Result<T, E>) -> T {
   }
 }
 
-pub fn expectOk<T, E>(res: Result<T, E>, msg: str<'static>) -> T {
+pub fn expectOk<T, E>(res: Result<T, E>, msg: str) -> T {
   match res {
     .Ok(v) => { return v },
     .Err(_) => {
