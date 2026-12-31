@@ -1,12 +1,8 @@
 import lib.std.ffi
-import lib.std.pointer
 import lib.bytemuck
 import include.linux.can { canid_t, can_frame }
 import include.unistd { write, read }
-import lib.std.num { num }
-import silk.num.usize
-import silk.mem.pointer { Pointer }
-import lib.std.iter { range, Step }
+import lib.std.iter { range }
 
 /// Owner of ISOTransport associated methods
 pub struct ISOTransport {}
@@ -18,29 +14,29 @@ impl ISOTransport {
   /// Extracts the PCI (Protocol Control Information) byte as the `payload` length
   ///
   /// returns the number of bytes written or -1 when an error occurs.
-  pub unsafe fn sendSF(fd: ffi.c_int, can_id: canid_t, payload: &[u8]) -> ffi.c_int {
-    if payload.length > 7 {
+  pub unsafe fn sendSF(fd: ffi.c_int, can_id: canid_t, payload: []const u8) -> ffi.c_int {
+    if (payload.len > 7) {
       return -1 // meaning multi-frame
     }
-    let mut data: [u8; 8] = [0; 8]
+    var data: [8]u8 = {}
 
     // set PCI byte
-    data[0] = num.cast<u8>(payload.length)
-    let mut iter = range(1, payload.length)
-    while let Step.Index { i } = iter.next() {
+    data[0] = @cast<u8>(payload.len)
+    var iter = range(1, payload.len)
+    while let .Some(i) = iter.next() {
       data[i] = payload[i]
     }
-    let frame = can_frame {
-      can_id: move can_id,
+    var frame = can_frame {
+      can_id: can_id,
       len: 8,
       __pad: 0,
       __res0: 0,
       len8_dlc: 0,
-      data: move data,
+      data: data,
     }
     unsafe {
-      let res = write(move fd, pointer.castToVoid(&frame), bytemuck.sizeOf<can_frame>())
-      return num.cast<i32>(res)
+      var res = write(fd, @cast<*const ffi.c_void>(&frame), Type.sizeOf<can_frame>())
+      return @cast<ffi.c_int>(res)
     }
   }
 
@@ -52,40 +48,33 @@ impl ISOTransport {
   pub unsafe fn recvSF(
     fd: ffi.c_int,
     expected_id: canid_t,
-    out: [*]mut u8,
+    out: *[]u8,
     out_cap: usize,
   ) -> ffi.c_int {
-    let mut frame = can_frame.default()
+    var frame = can_frame.make()
     unsafe {
-      let number_of_bytes = read(
+      const number_of_bytes = read(
         fd,
-        pointer.castToVoidMut(&mut frame),
-        bytemuck.sizeOf<can_frame>(),
+        @cast<*ffi.c_void>(&frame),
+        Type.sizeOf<can_frame>()
       )
 
       // 0x[type][length] e.g 0x02, 0x34
-      let pci_byte = frame.data[0]
-      match true {
-        true if (number_of_bytes != 16) || (frame.can_id != expected_id) => {
-          return -1
-        }
-        true if (pci_byte & 0xF0) != 0x00 => {
-          // not a single-frame
-          return -2
-        }
-        _ => {}
-      }
-      let length = num.cast<usize>(pci_byte & 0x0F)
-      if length > out_cap {
+      const pci_byte = frame.data[0]
+
+      if ((number_of_bytes != 16) || (frame.can_id != expected_id)) return -1
+      if ((pci_byte & 0xF0) != 0x00) return -2
+
+      const length = @cast<usize>(pci_byte & 0x0F)
+      if (length > out_cap) {
         return -3
       }
 
-      let mut iter = range(0, length)
-      while let Step.Index { i } = iter.next() {
-        let dest = Pointer.atMut(out, i)
-        Pointer.write(dest, frame.data[1 + i])
+      var iter = range(0, length)
+      while let .Some(i) = iter.next() {
+        unsafe { *(@cast<*u8>(out) + i) = frame.data[1 + i] }
       }
-      return num.cast<i32>(length)
+      return @cast<ffi.c_int>(length)
     }
   }
 
@@ -98,7 +87,7 @@ impl ISOTransport {
     expected_fc_id: canid_t,
     payload: &[u8],
   ) -> ffi.c_int {
-    let total_len = payload.length
+    const total_len = payload.len
     return 0
     // if total_len > 2 ^ 12
     // it's Mercedes-Benz's wiring diagram and diagnostic component designation
