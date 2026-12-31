@@ -1,7 +1,6 @@
 import lib.std.ffi
 import lib.bytemuck
 import include.bits.socket { sockaddr }
-import silk.core.ownership { Copy }
 import lib.std.default { Make }
 import lib.std.c_str { CString }
 
@@ -11,48 +10,46 @@ pub const IF_NAMESIZE: ffi.c_int = 16
 
 pub const IFNAMSIZ: ffi.c_int = IF_NAMESIZE
 
-pub type __caddr_t = *mut ffi.c_char
+pub type __caddr_t = *ffi.c_char
 
-pub extern "C" struct ifr_ifrn {
-  pub ifrn_name: [ffi.c_char; IFNAMSIZ]
+pub extern struct ifr_ifrn {
+  pub ifrn_name: [IFNAMSIZ]ffi.c_char
 }
 
 impl ifr_ifrn {
   /// Zero initialized ifr_ifrn
-  pub fn default() -> Self {
-    return ifr_ifrn { ifrn_name: [0; IFNAMSIZ] }
+  pub fn make() -> Self {
+    return ifr_ifrn { ifrn_name: [IFNAMSIZ]ffi.c_char {} }
   }
 
   /// Construct from a &CString
   pub fn fromCString(str: &CString) -> ifr_ifrn {
-    let mut ifr_name = ifr_ifrn.default()
-    let name = str.asCStr()
+    var ifr_name = ifr_ifrn.make()
+    var name = str.asCStr()
     name.writeInto(&mut ifr_name.ifrn_name)
     return move ifr_name
   }
 }
 
 impl Make for ifr_ifrn {
-  fn make() -> Self {
-    return ifr_ifrn.default()
+  fn make(*const Self) -> Self {
+    return ifr_ifrn.make()
   }
 }
 
-pub extern "C" struct ifmap {
+pub extern struct ifmap {
   pub mem_start: ffi.c_ulong,
   pub mem_end: ffi.c_ulong,
   pub base_addr: ffi.c_ushort,
   pub irq: ffi.c_uchar,
   pub dma: ffi.c_uchar,
   pub port: ffi.c_uchar,
-  pub _pad: [ffi.c_uchar; 3],
+  pub _pad: [3]ffi.c_uchar
 }
 
-impl Copy for ifmap {}
+pub type ifr_ifru = [3]u64
 
-pub type ifr_ifru = [u64; 3]
-
-pub extern "C" struct ifreq {
+pub extern struct ifreq {
   pub ifr_ifrn: ifr_ifrn, // the name, e.g. "vcan0\0"
   /// Raw bytes of the C union `ifr_ifru`. Build one of the `ifru_*` structs
   /// below and convert it with its `toRaw()`.
@@ -61,96 +58,81 @@ pub extern "C" struct ifreq {
 
 impl ifreq {
   /// Zero initialized ifreq
-  pub fn default() -> Self {
-    return ifreq { ifr_ifrn: ifr_ifrn.default(), ifr_ifru: [0; 3] }
+  pub fn make() -> Self {
+    return ifreq { ifr_ifrn: ifr_ifrn.make(), ifr_ifru: [3]u64 {} }
   }
 }
 
 impl Make for ifreq {
-  fn make() -> Self {
-    return ifreq.default()
+  fn make(self: *const Self) -> Self {
+    return ifreq.make()
   }
 }
 
 // members of ifr_ifru, each padded out to 24 bytes
 /// also ifru_dstaddr, ifru_broadaddr, ifru_netmask, ifru_hwaddr
-pub extern "C" struct ifru_addr {
+pub extern struct ifru_addr {
   pub addr: sockaddr,
-  pub _pad: [u8; 8]
+  pub _pad: [8]u8
 }
 
-impl Copy for ifru_addr {}
-
 impl ifru_addr {
-  pub effect fn toRaw(self: Self) -> ifr_ifru
-  ! bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
-    return move raw_bytes
+  pub fn toRaw(self: Self) -> Result<ifr_ifru, bytemuck.PodCastError> {
+    const raw_bytes = bytemuck.cast<ifru_addr, ifr_ifru>(self)
+    return raw_bytes
   }
 }
 
-pub extern "C" struct ifru_flags {
+pub extern struct ifru_flags {
   pub flags: ffi.c_short,
-  pub _pad: [u8; 22]
+  pub _pad: [22]u8
 }
 
-impl Copy for ifru_flags {}
-
 impl ifru_flags {
-  pub effect fn toRaw(self: Self) -> ifr_ifru
-  ! bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
-    return move raw_bytes
+  pub fn toRaw(self: Self) -> Result<ifr_ifru, bytemuck.PodCastError> {
+    const raw_bytes = bytemuck.cast<ifru_flags, ifr_ifru>(self)
+    return raw_bytes
   }
 }
 
 /// also ifru_mtu
-pub extern "C" struct ifru_ivalue {
+pub extern struct ifru_ivalue {
   pub ivalue: ffi.c_int,
-  pub _pad: [u8; 20]
+  pub _pad: [20]u8
 }
 
-impl Copy for ifru_ivalue {}
-
 impl ifru_ivalue {
-  pub effect fn toRaw(self: Self) -> ifr_ifru
-  ! bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
-    return move raw_bytes
+  pub fn toRaw(self: Self) -> Result<ifr_ifru, bytemuck.PodCastError> {
+    const raw_bytes = bytemuck.cast<ifru_ivalue, ifr_ifru>(self)
+    return raw_bytes
   }
 }
 
-pub extern "C" struct ifru_map {
+pub extern struct ifru_map {
   pub map: ifmap
 }
 
-impl Copy for ifru_map {}
-
 impl ifru_map {
-  pub effect fn toRaw(self: Self) -> ifr_ifru
-  ! bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
-    return move raw_bytes
+  pub fn toRaw(self: Self) -> Result<ifr_ifru, bytemuck.PodCastError> {
+    const raw_bytes = bytemuck.cast<ifru_map, ifr_ifru>(self)
+    return raw_bytes
   }
 }
 
 /// also ifru_newname
-pub extern "C" struct ifru_slave {
-  pub slave: [ffi.c_char; IFNAMSIZ],
-  pub _pad: [u8; 8]
+pub extern struct ifru_slave {
+  pub slave: [IFNAMSIZ]ffi.c_char,
+  pub _pad: [8]u8
 }
 
-impl Copy for ifru_slave {}
-
 impl ifru_slave {
-  pub effect fn toRaw(self: Self) -> ifr_ifru
-  ! bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast<ifr_ifru>(self)
-    return move raw_bytes
+  pub fn toRaw(self: Self) -> Result<ifr_ifru, bytemuck.PodCastError> {
+    const raw_bytes = bytemuck.cast<ifru_slave, ifr_ifru>(self)
+    return raw_bytes
   }
 }
 
-pub extern "C" struct ifru_data {
+pub extern struct ifru_data {
   pub data: __caddr_t,
-  pub _pad: [u8; 16]
+  pub _pad: [16]u8
 }
