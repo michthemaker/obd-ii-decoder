@@ -1,4 +1,4 @@
-import lib.std.ffi { c_void }
+import lib.std.ffi
 
 pub const AF_BLUETOOTH: i32 = 31
 
@@ -13,11 +13,11 @@ pub extern unsafe fn socket(domain: i32, __type: i32, protocol: i32) -> i32
 
 pub type socklen_t = u32
 
-pub extern "C" struct sockaddr {}
+pub extern struct sockaddr
 
 pub type sa_family_t = u16
 
-pub extern "C" struct sockaddr_rc {
+pub extern struct sockaddr_rc {
   pub rc_family: sa_family_t,
   pub rc_bdaddr: bdaddr_t,
   pub rc_channel: u8
@@ -30,19 +30,19 @@ pub extern "C" struct sockaddr_rc {
 /// This function is a cancellation point and therefore not marked with __THROW.
 pub extern unsafe fn connect(fd: i32, addr: *const sockaddr, len: socklen_t) -> i32
 
-pub extern "C" struct bdaddr_t {
-  pub b: [u8; 6]
+pub extern struct bdaddr_t {
+  pub b: [6]u8
 }
 
-pub const BDADDR_ANY: bdaddr_t = bdaddr_t { b: [0, 0, 0, 0, 0, 0] }
+pub const BDADDR_ANY: bdaddr_t = bdaddr_t { b: { 0, 0, 0, 0, 0, 0 } }
 
-pub extern unsafe fn str2ba(text: ? [*]const u8, addr : *mut bdaddr_t) -> i32
+pub extern unsafe fn str2ba(text: *const ffi.c_char, addr: *bdaddr_t) -> i32
 
 /// Parse a bluetooth device address into a string,
 /// # Details
 ///
 /// `text` should be a pointer to exactly a `[u8; 18]`.
 /// You can then create a String from it using `String.fromUtf8Unchecked`
-pub extern unsafe fn ba2str(addr: ? *const bdaddr_t, text : [*]mut u8) -> i32
+pub extern unsafe fn ba2str(addr: *const bdaddr_t, text: *ffi.c_char) -> i32
 
-pub extern unsafe fn bt_free(ptr: *mut c_void) -> c_void
+pub extern unsafe fn bt_free(ptr: *ffi.c_void) -> ffi.c_void
