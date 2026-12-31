@@ -1,7 +1,6 @@
 import include.linux.socket { __kernel_sa_family_t }
 import lib.std.ffi
 import lib.bytemuck
-import silk.core.ownership { Copy }
 import lib.std.default { Make }
 
 pub type canid_t = u32
@@ -20,76 +19,70 @@ pub const CAN_RTR_FLAG: ffi.c_uint = 0x40000000
 /// standard frame format (SFF)
 pub const CAN_SFF_MASK: ffi.c_uint = 0x000007FF
 
-pub extern "C" struct can_frame {
+pub extern struct can_frame {
   pub can_id: canid_t,
   pub len: u8,
   pub __pad: u8,
   pub __res0: u8,
   pub len8_dlc: u8,
-  pub data: [u8; CAN_MAX_DLEN]
+  pub data: [CAN_MAX_DLEN]u8
 }
 
 impl can_frame {
   /// Zero initialized can_frame
-  pub fn default() -> Self {
+  pub fn make() -> Self {
     return can_frame {
       can_id: 0,
       len: 0,
       __pad: 0,
       __res0: 0,
       len8_dlc: 0,
-      data: [0; CAN_MAX_DLEN],
+      data: [CAN_MAX_DLEN]u8 {},
     }
   }
 }
 
 impl Make for can_frame {
-  fn make() -> Self {
-    return can_frame.default()
+  fn make(self: *const Self) -> Self {
+    return can_frame.make()
   }
 }
 
-pub extern "C" struct sockaddr_can {
+pub extern struct sockaddr_can {
   pub can_family: __kernel_sa_family_t,
   pub can_ifindex: ffi.c_int,
   /// Raw bytes of the C `union can_addr` (16 bytes, align 8).
   /// Build a `can_addr_tp` or `can_addr_j1939` (zero what you don't set),
   /// convert it with `can_addr_tp.toRaw()` or `can_addr_j1939.toRaw()`.
   /// Raw sockets don't read it, so `[0, 0]` is fine there.
-  pub can_addr: [u64; 2]
+  pub can_addr: [2]u64
 }
 
-pub extern "C" struct can_addr_tp {
+pub extern struct can_addr_tp {
   pub rx_id: canid_t,
   pub tx_id: canid_t,
   /// padding, just pass 0
   pub _pad: u64
 }
 
-impl Copy for can_addr_tp {}
-
 impl can_addr_tp {
-  pub effect fn toRaw(self: Self) -> [u64; 2]
-  !bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast < [u64; 2]> (self)
-    return move raw_bytes
+  pub fn toRaw(self: Self) -> Result<[2]u64, bytemuck.PodCastError> {
+    const raw_bytes = bytemuck.cast<can_addr_tp, [2]u64>(self)
+    return raw_bytes
   }
 }
 
-pub extern "C" struct can_addr_j1939 {
+pub extern struct can_addr_j1939 {
   pub name: u64,
   pub pgn: u32,
   pub addr: u8,
-  /// padding, just pass [0, 0, 0]
-  pub _pad: [u8; 3]
+  /// padding, just pass { }
+  pub _pad: [3]u8
 }
 
-impl Copy for can_addr_j1939 {}
-
 impl can_addr_j1939 {
-  pub effect fn toRaw(self: Self) -> [u64; 2]
-  !bytemuck.PodCastError {
-    let raw_bytes = run bytemuck.cast < [u64; 2]> (self)
-    return move raw_bytes
+  pub fn toRaw(self: Self) -> Result<[2]u64, bytemuck.PodCastError> {
+    const raw_bytes = bytemuck.cast<can_addr_j1939, [2]u64>(self)
+    return raw_bytes
   }
 }
