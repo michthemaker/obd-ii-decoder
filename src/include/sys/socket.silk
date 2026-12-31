@@ -1,7 +1,7 @@
 import lib.std.ffi
-pub import include.bits.socket { AF_CAN, PF_CAN, __socket_type, sockaddr }
+pub import include.bits.socket { AF_CAN, PF_CAN, __socket_type, sockaddr, sa_family_t }
 
-pub unsafe extern "C" fn socket(
+pub extern unsafe fn socket(
   __domain: ffi.c_int,
   __type: ffi.c_int,
   __protocol: ffi.c_int,
@@ -11,7 +11,7 @@ pub type __CONST_SOCKADDR_ARG = *const sockaddr
 
 pub type socklen_t = ffi.c_uint
 
-pub unsafe extern "C" fn bind(
+pub extern unsafe fn bind(
   __fd: ffi.c_int,
   __addr: __CONST_SOCKADDR_ARG,
   __len: socklen_t,

@@ -1,6 +1,5 @@
 import lib.std.ffi
 pub import include.bits.socket_type { __socket_type }
-import silk.core.ownership { Copy }
 
 pub const PF_CAN: ffi.c_int = 29
 
@@ -8,9 +7,7 @@ pub const AF_CAN: ffi.c_int = PF_CAN
 
 pub type sa_family_t = ffi.c_ushort
 
-pub extern "C" struct sockaddr {
+pub extern struct sockaddr {
   pub sa_family: sa_family_t,
-  pub sa_data: [ffi.c_char; 14]
+  pub sa_data: [14]ffi.c_char
 }
-
-impl Copy for sockaddr {}

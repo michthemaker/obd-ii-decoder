@@ -69,7 +69,7 @@ import lib.std.result
 /// ```silk
 /// import lib.ffi { CString, c_char }
 ///
-/// unsafe extern "C" fn myPrinter(s: *const c_char) -> ()
+/// extern unsafe fn myPrinter(s: *const c_char) -> ()
 /// fn main() {
 /// 	// We are certain that our string doesn't have 0 bytes in the middle,
 /// 	// so we can .expect()
