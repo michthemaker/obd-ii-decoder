@@ -1,107 +1,95 @@
-// import lib.std.println { println as _println }
-// import lib.std.ffi
-// import include.sys.socket { socket, bind }
-// import include.bits.socket { PF_CAN, __socket_type, sockaddr }
-// import include.linux.can { CAN_RAW, sockaddr_can }
-// import lib.std.error { Error }
-// import lib.std.result
-// import lib.bytemuck
-// import include.unistd { close }
-// import obd_ii.ecu_ids { OBD_II_ECU_RESPONSE }
-// import iso_tp { ISOTransport }
-// import lib.std.pointer
-// import lib.std.num
-// import lib.std.c_str { CString }
-// import include.net.if { ifreq, ifr_ifrn }
-// import silk.mem.pointer { Pointer }
-// import include.sys.ioctl { ioctl, SIOCGIFINDEX }
-// import lib.std.iter { range, Step }
-// import silk.collections.slice { Slice }
-//
-// // run this before running the code
-// // sudo modprobe vcan
-// // sudo ip link add dev vcan0 type vcan
-// // sudo ip link set up vcan0
-// // ip link show vcan0
-// //
-// // do this after reboot
-//
-// pub effect fn main() -> ()
-//   ! Error | result.UnwrapError {
-//   unsafe {
-//     _println("no reply or multi-fram {} ", &.(2 ^ 12))
-//     let mut res: ffi.c_int = 0
-//     let mut fd: ffi.c_int = 0
-//     fd = socket(PF_CAN, __socket_type.value(__socket_type.SOCK_RAW), CAN_RAW)
-//     if (fd < 0) {
-//       fail Error.new("Can't create socket")
-//     }
-//
-//     let if_name = run result.unwrap(CString.new("vcan0"))
-//
-//     let mut req = ifreq { ifr_ifrn: ifr_ifrn.fromCString(&if_name), ifr_ifru: [0; 3] }
-//
-//     res = ioctl(fd, num.cast<u64>(SIOCGIFINDEX), Pointer.fromMutRef(&mut req))
-//
-//     if (res < 0) {
-//       fail Error.new("Can't perform io control")
-//     }
-//
-//     let addr = sockaddr_can {
-//       can_family: num.cast<u16>(PF_CAN),
-//       can_ifindex: num.cast<i32>(req.ifr_ifru[0]),
-//       can_addr: [0, 0],
-//     }
-//     res = bind(
-//       fd,
-//       pointer.cast<sockaddr>(Pointer.fromRef(&addr)),
-//       num.cast<u32>(bytemuck.sizeOf<sockaddr_can>()),
-//     )
-//
-//     let mut buf: [u8; 7] = [0; 7]
-//     let response_id = OBD_II_ECU_RESPONSE.value(OBD_II_ECU_RESPONSE.PHYS_ADDR)
-//
-//     let mut iter = range(0, 5)
-//     while let Step.Index { .. } = iter.next() {
-//       let n = ISOTransport.recvSF(fd, response_id, pointer.fromMutSlice(&mut buf), buf.length)
-//
-//       let requested_service: u8 = 0x10
-//       match true {
-//         true if n < 0 => {
-//           _println("no reply or multi-frame ", &.())
-//         }
-//         true if buf[0] == 0x7F => {
-//           let requested_service = buf[1]
-//           let nrc = buf[2]
-//           _println("negative response: service {:?} nrc {:?}", &.(requested_service, nrc))
-//         }
-//         true if buf[0] == (requested_service + 0x40) => {
-//           let data_len = num.cast<usize>(n)
-//             - 1 // n is total payload length, minus the service-echo byte
-//           let data = Slice.view(&buf, 1, data_len)
-//           _println("positive response: {:?}", &.(data))
-//         }
-//         _ => {
-//           _println("unexpected response byte: {:?}", &.(buf[0]))
-//         }
-//       }
-//     }
-//
-//     drop close(fd)
-//   }
-// }
-import std.collections.bytes { ByteBuf }
-import std.fmt { Debug, formatToBuf, writeVal, valToBuf }
-import std.io { ByteBufWriter, println, print }
 import std.io
-import std.mem.system { makeSystemAllocator }
-import std.testing { expect, expectErr, expectOk, skip }
-import std.testing.diff
-import lib.bytemuck.internal { cast, castRef, castMut, castSlice, castMutSlice }
-import lib.bytemuck.pod { PodCastError }
-import lib.std.c_str { CString }
+import std.panic { die }
 import lib.std.ffi
+import include.sys.socket { socket, bind }
+import include.bits.socket { PF_CAN, __socket_type, sockaddr }
+import include.linux.can { CAN_RAW, sockaddr_can }
+import lib.std.error { Error }
 import lib.std.result
-import lib.std.slice
+import lib.bytemuck
+import include.unistd { close }
+import obd_ii.ecu_ids { OBD_II_ECU_RESPONSE }
+import iso_tp { ISOTransport }
+import lib.std.c_str { CString }
+import include.net.if { ifreq, ifr_ifrn }
+import include.sys.ioctl { ioctl, SIOCGIFINDEX }
+import lib.fmt
+import lib.fmt { Arg2, Arg1 }
+import lib.std.iter { range }
 
-fn main() -> void {}
+// run this before running the code
+// sudo modprobe vcan
+// sudo ip link add dev vcan0 type vcan
+// sudo ip link set up vcan0
+// ip link show vcan0
+//
+// do this after reboot
+pub fn main() -> void {
+  unsafe {
+    var res: ffi.c_int = 0
+    var fd: ffi.c_int = 0
+    fd = socket(PF_CAN, __socket_type.SOCK_RAW, CAN_RAW)
+    if (fd < 0) {
+      die("Can't create socket")
+    }
+
+    const if_name = result.unwrap(CString.new("vcan0"))
+
+    var req = ifreq {
+      ifr_ifrn: ifr_ifrn.fromCString(&if_name),
+      ifr_ifru: { 0, 0, 0 }
+    }
+
+    res = ioctl(fd, @cast<u64>(SIOCGIFINDEX), @cast<*ifreq>(&mut req))
+
+    if (res < 0) {
+      die("Can't perform io control")
+    }
+
+    const addr = sockaddr_can {
+      can_family: @cast<u16>(PF_CAN),
+      can_ifindex: @cast<i32>(req.ifr_ifru[0]),
+      can_addr: { 0, 0 },
+    }
+    res = bind(
+      fd,
+      @cast<*const sockaddr>(&addr),
+      @cast<u32>(Type.sizeOf<sockaddr_can>())
+    )
+
+    fmt.println("positive response: {a}",
+      &Arg1<usize> { a: Type.sizeOf<OBD_II_ECU_RESPONSE>() }
+    )
+
+    var buf: [7]u8 = {}
+    const response_id = OBD_II_ECU_RESPONSE.PHYS_ADDR
+
+    var iter = range(0, 5)
+    while let .Some(_) = iter.next() {
+      const n = ISOTransport.recvSF(fd, response_id, @cast<*[]u8>(&buf[..]), buf[..].len)
+
+      const requested_service = 0x10u8
+      if (n < 0) {
+        io.println("no reply or multi-frame ")
+      } else if (buf[0] == 0x7F) {
+        const requested_service = buf[1]
+        const nrc = buf[2]
+        fmt.println("negative response: service {a} nrc {b}",
+          &Arg2<u8, u8> { a: requested_service, b: nrc }
+        )
+      } else if (buf[0] == (requested_service + 0x40)) {
+        const data_len = @cast<usize>(n) - 1 // n is total payload length, minus the service-echo byte
+        const data = buf[1..data_len]
+        fmt.println("positive response: {a}",
+          &Arg1<[]u8> { a: data }
+        )
+      } else {
+        fmt.println("unexpected response byte: {a}",
+          &Arg1<u8> { a: buf[0] }
+        )
+      }
+    }
+
+    close(fd)
+  }
+}
