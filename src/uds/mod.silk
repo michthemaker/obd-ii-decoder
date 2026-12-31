@@ -1,8 +1,6 @@
 import lib.std.ffi
 import include.linux.can { canid_t }
 import iso_tp { ISOTransport }
-import lib.std.num { num }
-import silk.num.u16
 pub import uds.sid {
   UDS_SERVICE_IDENTIFIER,
   UDS_SERVICE_IDENTIFIER_RESPONSE,
@@ -17,16 +15,16 @@ impl UDSRequest {
   /// # Details
   /// calls UDS_SERVICE.DiagnosticSessionControl
   pub unsafe fn sessionControl(fd: ffi.c_int, req_id: canid_t, session: u8) -> ffi.c_int {
-    let sid = UDS_SERVICE_IDENTIFIER.value(UDS_SERVICE_IDENTIFIER.DiagnosticSessionControl)
-    let payload: [u8; 2] = [sid, session]
-    return unsafe ISOTransport.sendSF(fd, req_id, &payload)
+    const sid = UDS_SERVICE_IDENTIFIER.DiagnosticSessionControl
+    const payload: [2]u8 = { sid, session }
+    return ISOTransport.sendSF(fd, req_id, &payload)
   }
 
   /// # Details
   /// calls UDS_SERVICE.ReadDataByIdentifier
   pub unsafe fn readDID(fd: ffi.c_int, req_id: canid_t, did: u16) -> ffi.c_int {
-    let sid = UDS_SERVICE_IDENTIFIER.value(UDS_SERVICE_IDENTIFIER.ReadDataByIdentifier)
-    let payload: [u8; 3] = [sid, num.cast<u8>(u16.shiftRight(did, 8)), num.cast<u8>(did & 0xFF)]
-    return unsafe ISOTransport.sendSF(fd, req_id, &payload)
+    const sid = UDS_SERVICE_IDENTIFIER.ReadDataByIdentifier
+    const payload: [3]u8 = { sid, @cast<u8>(did >> 8), @cast<u8>(did & 0xFF) }
+    return ISOTransport.sendSF(fd, req_id, &payload)
   }
 }

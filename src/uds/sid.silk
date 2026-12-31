@@ -5,7 +5,7 @@
 //! ```silk
 //! let res = UDS_SERVICE_IDENTIFIER.value(UDS_SERVICE_IDENTIFIER.AccessTimingParameter) + 0x40
 //! ```
-pub enum(u8)UDS_SERVICE_IDENTIFIER {
+pub enum UDS_SERVICE_IDENTIFIER : u8 {
   // Diagnostic and Communications Management
   /// Control which UDS services are available
   DiagnosticSessionControl = 0x10,
@@ -80,6 +80,6 @@ pub const UDS_SERVICE_IDENTIFIER_NEGATIVE_RESPONSE: u8 = 0x7F
 /// # Details
 /// All SIDs are requests. To get their responses, add `0x40` to them.
 /// ```silk
-/// let res = UDS_SERVICE_IDENTIFIER.value(UDS_SERVICE_IDENTIFIER.AccessTimingParameter) + 0x40
+/// var res = UDS_SERVICE_IDENTIFIER.value(UDS_SERVICE_IDENTIFIER.AccessTimingParameter) + 0x40
 /// ```
 pub const UDS_SERVICE_IDENTIFIER_RESPONSE: u8 = 0x40
