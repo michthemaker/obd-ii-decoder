@@ -165,6 +165,40 @@ impl ISOTransport {
     return @cast<ffi.c_int>(total_len)
   }
 
+  pub unsafe fn send(fd: ffi.c_int, can_id: canid_t, fc_id: canid_t, payload: []const u8) -> ffi.c_int {
+    if (payload.len <= 7) {
+      return ISOTransport.sendSF(fd, can_id, payload)
+    }
+    return ISOTransport.sendMF(fd, can_id, fc_id, payload)
+  }
+
+  /// Dispatches to recvSF or recvMF based on the first frame's PCI type.
+  pub unsafe fn recv(
+    fd: ffi.c_int,
+    expected_id: canid_t,
+    fc_reply_id: canid_t,
+    out: *[]u8,
+    out_cap: usize,
+  ) -> ffi.c_int {
+    var frame = Default.make<can_frame>()
+    const n = read(fd, @cast<*ffi.c_void>(&mut frame), Type.sizeOf<can_frame>())
+    if (n != 16 || frame.can_id != expected_id) return -1
+
+    const pci_type = frame.data[0] & 0xF0
+    if (pci_type == 0x00) {
+      const length = @cast<usize>(frame.data[0] & 0x0F)
+      if (length > out_cap) return -3
+      var iter = range(0, length)
+      while let .Some(i) = iter.next() {
+        *(@cast<*u8>(out) + i) = frame.data[i + 1]
+      }
+      return @cast<ffi.c_int>(length)
+    } else if (pci_type == 0x10) {
+      return ISOTransport.recvMF(fd, expected_id, fc_reply_id, frame, out, out_cap)
+    }
+    return -2 // unexpected PCI type (CF/FC with no preceding FF)
+  }
+
   /// Shared frame-building + write, factored out of sendSF/sendMF.
   unsafe fn writeFrame(fd: ffi.c_int, can_id: canid_t, data: &[CAN_MAX_DLEN]u8) -> ffi.c_int {
     var frame = can_frame {
